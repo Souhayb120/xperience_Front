@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router-dom'
-import { ArrowLeft, MapPin } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
+import { ArrowLeft, CircleAlert, CircleCheck, CircleX, MapPin } from 'lucide-react'
 import { api } from '../api/client'
 import { CompanyLogo } from '../components/Offers'
 import { SkeletonCard } from '../components/Skeleton'
@@ -65,48 +65,111 @@ export default function JobDetail() {
   )
 }
 
-// "Analyser mon CV": the saved CV read like a recruiter's ATS would, for this offer (Gemini, one call per click)
+// The ATS test (CVmove style): what the offer asks next to what the CV shows, then what to change in the CV.
+// Opened from "Mes offres" with ?ats=1 it starts by itself. Gemini, one call per test.
+const STATUS = {
+  ok: { label: 'Couvert', icon: CircleCheck, className: 'ats-ok' },
+  partiel: { label: 'À renforcer', icon: CircleAlert, className: 'ats-partial' },
+  manquant: { label: 'Manquant', icon: CircleX, className: 'ats-missing' },
+}
+
 function AtsScan({ jobId }) {
+  const [params] = useSearchParams()
   const [report, setReport] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
-  function scan() {
+  const scan = useCallback(() => {
     setLoading(true)
     setError('')
     api(`/me/ats/${jobId}`)
       .then(setReport)
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false))
-  }
+  }, [jobId])
+
+  useEffect(() => {
+    if (params.get('ats') === '1') scan()
+  }, [params, scan])
 
   return (
-    <section className="ats-scan" aria-live="polite">
-      {!report && (
+    <section className="ats-scan" aria-labelledby="ats-title" aria-busy={loading}>
+      <div className="ats-head">
+        <h2 id="ats-title">Test ATS de votre CV</h2>
         <button type="button" className="btn btn-ghost" onClick={scan} disabled={loading}>
-          {loading ? 'Analyse en cours…' : 'Analyser mon CV pour cette offre'}
+          {loading ? 'Analyse en cours…' : report ? 'Relancer le test' : 'Tester mon CV pour cette offre'}
         </button>
+      </div>
+      {!report && !error && !loading && (
+        <p className="muted">Les recruteurs trient souvent les CV avec un logiciel (ATS). Voyez ce qu'il trouve dans votre CV pour cette offre, et quoi changer avant de postuler.</p>
       )}
       {error && (
         <p className="alert alert-error" role="alert">
           {error} {error.includes('CV') && <Link to="/profil">Ajouter mon CV</Link>}
         </p>
       )}
-      {report && (
-        <>
-          <h2>Analyse ATS <span className="score-badge">{report.score} %</span></h2>
-          {report.skillsFound.length > 0 && (
-            <p className="match-skills">Dans votre CV : {report.skillsFound.map((s) => <span key={s} className="chip chip-brand">{s}</span>)}</p>
+
+      {report && !loading && (
+        <div className="ats-report" aria-live="polite">
+          <div className="ats-verdict">
+            <span className={`ats-grade ats-grade-${report.grade}`} aria-label={`Note ${report.grade}`}>{report.grade}</span>
+            <div>
+              <p className="ats-verdict-title">{report.verdict} <span className="score-badge">{report.score} %</span></p>
+              {report.summary && <p className="muted">{report.summary}</p>}
+            </div>
+          </div>
+
+          {report.actions.length > 0 && (
+            <div>
+              <h3>À faire pour optimiser votre CV</h3>
+              <ol className="ats-actions">{report.actions.map((a) => <li key={a}>{a}</li>)}</ol>
+            </div>
           )}
-          {report.skillsMissing.length > 0 && (
-            <p className="match-skills">Absentes : {report.skillsMissing.map((s) => <span key={s} className="chip chip-danger">{s}</span>)}</p>
+
+          {report.requirements.length > 0 && (
+            <div>
+              <h3>L'offre demande, votre CV montre</h3>
+              <div className="ats-table-wrap">
+                <table className="ats-table">
+                  <thead><tr><th scope="col">L'offre demande</th><th scope="col">Votre CV</th><th scope="col">Statut</th></tr></thead>
+                  <tbody>
+                    {report.requirements.map((r) => {
+                      const st = STATUS[r.status] ?? STATUS.partiel
+                      return (
+                        <tr key={r.requirement}>
+                          <td>{r.requirement}</td>
+                          <td>{r.cv}</td>
+                          <td><span className={`ats-status ${st.className}`}><st.icon size={16} aria-hidden="true" />{st.label}</span></td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           )}
-          {report.missingKeywords.length > 0 && (
-            <p className="match-skills">Mots-clés à ajouter : {report.missingKeywords.map((k) => <span key={k} className="chip chip-warn">{k}</span>)}</p>
+
+          {(report.missingKeywords.length > 0 || report.skillsMissing.length > 0 || report.skillsFound.length > 0) && (
+            <div>
+              <h3>Mots-clés</h3>
+              {report.skillsFound.length > 0 && (
+                <p className="match-skills">Trouvés dans votre CV : {report.skillsFound.map((s) => <span key={s} className="chip chip-brand">{s}</span>)}</p>
+              )}
+              {(report.skillsMissing.length > 0 || report.missingKeywords.length > 0) && (
+                <p className="match-skills">À ajouter si c'est vrai : {[...report.skillsMissing, ...report.missingKeywords].map((k) => <span key={k} className="chip chip-warn">{k}</span>)}</p>
+              )}
+            </div>
           )}
-          {report.advice.length > 0 && <ul>{report.advice.map((a) => <li key={a}>{a}</li>)}</ul>}
-          <p className="muted">Analyse indicative par Gemini (Google), pas une garantie de recrutement.</p>
-        </>
+
+          {report.strengths.length > 0 && (
+            <div>
+              <h3>Vos points forts pour cette offre</h3>
+              <ul className="ats-list">{report.strengths.map((s) => <li key={s}>{s}</li>)}</ul>
+            </div>
+          )}
+
+          <p className="muted">Analyse indicative par Gemini (Google) : chaque entreprise règle son ATS à sa façon, ce n'est pas une garantie de recrutement.</p>
+        </div>
       )}
     </section>
   )

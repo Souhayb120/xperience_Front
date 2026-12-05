@@ -390,6 +390,9 @@ a.card:hover, .card-link:hover { border-color: var(--brand); }
 .offer-place { display: inline-flex; align-items: center; gap: 0.25rem; }
 .offer-date { font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; }
 .offer-side { display: flex; flex-direction: column; align-items: flex-end; gap: 0.4rem; }
+/* above the row's stretched title link, so it gets its own click */
+.offer-ats { position: relative; z-index: 1; font-size: var(--fs-sm); font-weight: 600; color: var(--brand); }
+.offer-ats:hover { text-decoration: underline; text-underline-offset: 3px; }
 .score-badge { padding: 0.2rem 0.6rem; border-radius: 999px; background: var(--accent-soft); color: var(--brand); border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); font-weight: 750; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .offer-skills { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin: 0.5rem 0 0; font-size: var(--fs-sm); color: var(--muted); }
 .offers-state { display: grid; justify-items: center; gap: 0.75rem; padding: 2.5rem 1rem; text-align: center; color: var(--muted); }
@@ -417,9 +420,33 @@ a.card:hover, .card-link:hover { border-color: var(--brand); }
 .offer-detail-head h1 { font-size: var(--fs-xl); margin: 0; }
 .offer-summary { margin: 0; white-space: pre-line; }
 .offer-apply { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; }
-.ats-scan { display: grid; gap: 0.75rem; border-top: 1px solid var(--line); padding-top: 1rem; }
-.ats-scan h2 { display: flex; align-items: center; gap: 0.6rem; font-size: var(--fs-lg); margin: 0; }
-.ats-scan ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.35rem; }
+.ats-scan { display: grid; gap: 1rem; border-top: 1px solid var(--line); padding-top: 1.25rem; }
+.ats-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.ats-scan h2 { font-size: var(--fs-lg); margin: 0; }
+.ats-scan h3 { font-size: 1rem; margin: 0 0 0.5rem; }
+.ats-scan p { margin: 0; }
+.ats-report { display: grid; gap: 1.25rem; }
+.ats-verdict { display: flex; align-items: center; gap: 1rem; }
+.ats-verdict-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-weight: 700; }
+.ats-grade { display: grid; place-items: center; width: 52px; height: 52px; flex: none; border-radius: 6px; font-family: var(--font-display); font-size: 1.6rem; font-weight: 800; border: 1px solid var(--line); }
+.ats-grade-A, .ats-grade-B { background: var(--brand-soft); color: var(--brand); }
+.ats-grade-C { background: var(--accent-soft); color: var(--brand); }
+.ats-grade-D { background: var(--danger-soft); color: var(--danger); }
+.ats-actions, .ats-list { margin: 0; padding-left: 1.3rem; display: grid; gap: 0.4rem; }
+.ats-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.ats-table th, .ats-table td { text-align: left; vertical-align: top; padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--line); }
+.ats-table th { color: var(--muted); font-weight: 600; }
+.ats-status { display: inline-flex; align-items: center; gap: 0.3rem; font-weight: 600; white-space: nowrap; }
+.ats-ok { color: var(--brand); }
+.ats-partial { color: var(--ink); }
+.ats-missing { color: var(--danger); }
+/* phones: each requirement becomes a small card, no sideways scroll */
+@media (max-width: 640px) {
+  .ats-table thead { display: none; }
+  .ats-table tr { display: grid; gap: 0.2rem; padding: 0.6rem 0; border-bottom: 1px solid var(--line); }
+  .ats-table td { padding: 0; border: 0; }
+  .ats-table td:first-child { font-weight: 600; }
+}
 @media (max-width: 860px) {
   .offers-layout { grid-template-columns: 1fr; grid-template-areas: "filters" "results"; }
   .filter-panel { position: static; }

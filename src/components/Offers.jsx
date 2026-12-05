@@ -225,6 +225,10 @@ function OfferRow({ job, score, matchingSkills = [], back }) {
       </div>
       <div className="offer-side">
         {score != null && <span className="score-badge" aria-label={`Correspondance ${score} %`}>{score} %</span>}
+        {/* "Mes offres" only: opens the offer and starts the ATS test of the CV */}
+        {score != null && (
+          <Link to={`/offres/${job.id}?ats=1`} state={{ back }} className="offer-ats">Test ATS</Link>
+        )}
         {job.postedAt && <time className="offer-date" dateTime={job.postedAt}>{relativeDate(job.postedAt)}</time>}
       </div>
     </li>

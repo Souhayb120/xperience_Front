@@ -417,6 +417,9 @@ a.card:hover, .card-link:hover { border-color: var(--brand); }
 .offer-detail-head h1 { font-size: var(--fs-xl); margin: 0; }
 .offer-summary { margin: 0; white-space: pre-line; }
 .offer-apply { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; }
+.ats-scan { display: grid; gap: 0.75rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+.ats-scan h2 { display: flex; align-items: center; gap: 0.6rem; font-size: var(--fs-lg); margin: 0; }
+.ats-scan ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.35rem; }
 @media (max-width: 860px) {
   .offers-layout { grid-template-columns: 1fr; grid-template-areas: "filters" "results"; }
   .filter-panel { position: static; }

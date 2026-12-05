@@ -57,8 +57,57 @@ export default function JobDetail() {
           ) : (
             <p className="muted">Pas de lien de candidature pour cette offre.</p>
           )}
+
+          <AtsScan jobId={job.id} />
         </article>
       )}
     </div>
+  )
+}
+
+// "Analyser mon CV": the saved CV read like a recruiter's ATS would, for this offer (Gemini, one call per click)
+function AtsScan({ jobId }) {
+  const [report, setReport] = useState(null)
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  function scan() {
+    setLoading(true)
+    setError('')
+    api(`/me/ats/${jobId}`)
+      .then(setReport)
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false))
+  }
+
+  return (
+    <section className="ats-scan" aria-live="polite">
+      {!report && (
+        <button type="button" className="btn btn-ghost" onClick={scan} disabled={loading}>
+          {loading ? 'Analyse en cours…' : 'Analyser mon CV pour cette offre'}
+        </button>
+      )}
+      {error && (
+        <p className="alert alert-error" role="alert">
+          {error} {error.includes('CV') && <Link to="/profil">Ajouter mon CV</Link>}
+        </p>
+      )}
+      {report && (
+        <>
+          <h2>Analyse ATS <span className="score-badge">{report.score} %</span></h2>
+          {report.skillsFound.length > 0 && (
+            <p className="match-skills">Dans votre CV : {report.skillsFound.map((s) => <span key={s} className="chip chip-brand">{s}</span>)}</p>
+          )}
+          {report.skillsMissing.length > 0 && (
+            <p className="match-skills">Absentes : {report.skillsMissing.map((s) => <span key={s} className="chip chip-danger">{s}</span>)}</p>
+          )}
+          {report.missingKeywords.length > 0 && (
+            <p className="match-skills">Mots-clés à ajouter : {report.missingKeywords.map((k) => <span key={k} className="chip chip-warn">{k}</span>)}</p>
+          )}
+          {report.advice.length > 0 && <ul>{report.advice.map((a) => <li key={a}>{a}</li>)}</ul>}
+          <p className="muted">Analyse indicative par Gemini (Google), pas une garantie de recrutement.</p>
+        </>
+      )}
+    </section>
   )
 }

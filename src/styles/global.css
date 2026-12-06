@@ -440,6 +440,12 @@ a.card:hover, .card-link:hover { border-color: var(--brand); }
 .ats-ok { color: var(--brand); }
 .ats-partial { color: var(--ink); }
 .ats-missing { color: var(--danger); }
+.ats-meta { font-size: var(--fs-sm); margin-top: -0.5rem; }
+.ats-checks { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+.ats-checks li { display: flex; gap: 0.5rem; align-items: flex-start; }
+.ats-checks li > svg { flex: none; margin-top: 0.2rem; }
+.ats-checks strong { color: var(--ink); }
+.ats-advice { display: block; color: var(--muted); font-size: var(--fs-sm); }
 /* phones: each requirement becomes a small card, no sideways scroll */
 @media (max-width: 640px) {
   .ats-table thead { display: none; }

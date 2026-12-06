@@ -65,8 +65,9 @@ export default function JobDetail() {
   )
 }
 
-// The ATS test (CVmove style): what the offer asks next to what the CV shows, then what to change in the CV.
-// Opened from "Mes offres" with ?ats=1 it starts by itself. Gemini, one call per test.
+// The ATS test (CVmove style): can an ATS read the CV, what the offer asks next to what the CV shows,
+// then what to change in the CV. The last test of the offer is saved: shown again for free until the CV changes.
+// A new test = one Gemini call (limited per day). Opened from "Mes offres" with ?ats=1 it starts by itself.
 const STATUS = {
   ok: { label: 'Couvert', icon: CircleCheck, className: 'ats-ok' },
   partiel: { label: 'À renforcer', icon: CircleAlert, className: 'ats-partial' },
@@ -78,19 +79,31 @@ function AtsScan({ jobId }) {
   const [report, setReport] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const autoStart = params.get('ats') === '1'
 
   const scan = useCallback(() => {
     setLoading(true)
     setError('')
-    api(`/me/ats/${jobId}`)
+    api(`/me/ats/${jobId}`, { method: 'POST' })
       .then(setReport)
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false))
   }, [jobId])
 
+  // the saved test first (free); none yet and opened with ?ats=1: run one
   useEffect(() => {
-    if (params.get('ats') === '1') scan()
-  }, [params, scan])
+    let active = true
+    api(`/me/ats/${jobId}`)
+      .then((saved) => {
+        if (!active) return
+        if (saved) setReport(saved)
+        else if (autoStart) scan()
+      })
+      .catch(() => { if (active && autoStart) scan() })
+    return () => { active = false }
+  }, [jobId, autoStart, scan])
+
+  const failed = report?.checks?.filter((c) => !c.ok) ?? []
 
   return (
     <section className="ats-scan" aria-labelledby="ats-title" aria-busy={loading}>
@@ -118,6 +131,30 @@ function AtsScan({ jobId }) {
               {report.summary && <p className="muted">{report.summary}</p>}
             </div>
           </div>
+          <p className="muted ats-meta">
+            Testé le {new Date(report.testedAt).toLocaleDateString('fr-MA', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}
+            {' · '}{report.remainingToday} {report.remainingToday > 1 ? 'tests restants' : 'test restant'} aujourd'hui
+          </p>
+
+          {report.checks?.length > 0 && (
+            <div>
+              <h3>Lisibilité ATS de votre CV <span className="muted">({report.checks.length - failed.length}/{report.checks.length})</span></h3>
+              <p className="muted">Un ATS ne regarde pas votre CV : il en extrait le texte. Voici ce qu'il arrive à lire.</p>
+              <ul className="ats-checks">
+                {/* problems first, each with what to do */}
+                {[...failed, ...report.checks.filter((c) => c.ok)].map((c) => (
+                  <li key={c.label} className={c.ok ? 'ats-ok' : 'ats-missing'}>
+                    {c.ok ? <CircleCheck size={16} aria-hidden="true" /> : <CircleX size={16} aria-hidden="true" />}
+                    <span>
+                      <strong>{c.label}</strong>
+                      <span className="visually-hidden">{c.ok ? ' : réussi' : ' : à corriger'}</span>
+                      {!c.ok && <span className="ats-advice">{c.advice}</span>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {report.actions.length > 0 && (
             <div>

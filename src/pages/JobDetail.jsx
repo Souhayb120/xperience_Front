@@ -79,6 +79,7 @@ function AtsScan({ jobId }) {
   const [report, setReport] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [checking, setChecking] = useState(true)   // looking for the saved test: no new test meanwhile
   const autoStart = params.get('ats') === '1'
 
   const scan = useCallback(() => {
@@ -93,6 +94,7 @@ function AtsScan({ jobId }) {
   // the saved test first (free); none yet and opened with ?ats=1: run one
   useEffect(() => {
     let active = true
+    setChecking(true)
     api(`/me/ats/${jobId}`)
       .then((saved) => {
         if (!active) return
@@ -100,6 +102,7 @@ function AtsScan({ jobId }) {
         else if (autoStart) scan()
       })
       .catch(() => { if (active && autoStart) scan() })
+      .finally(() => { if (active) setChecking(false) })
     return () => { active = false }
   }, [jobId, autoStart, scan])
 
@@ -109,11 +112,11 @@ function AtsScan({ jobId }) {
     <section className="ats-scan" aria-labelledby="ats-title" aria-busy={loading}>
       <div className="ats-head">
         <h2 id="ats-title">Test ATS de votre CV</h2>
-        <button type="button" className="btn btn-ghost" onClick={scan} disabled={loading}>
+        <button type="button" className="btn btn-ghost" onClick={scan} disabled={loading || checking}>
           {loading ? 'Analyse en cours…' : report ? 'Relancer le test' : 'Tester mon CV pour cette offre'}
         </button>
       </div>
-      {!report && !error && !loading && (
+      {!report && !error && !loading && !checking && (
         <p className="muted">Les recruteurs trient souvent les CV avec un logiciel (ATS). Voyez ce qu'il trouve dans votre CV pour cette offre, et quoi changer avant de postuler.</p>
       )}
       {error && (

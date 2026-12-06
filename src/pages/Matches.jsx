@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { FileText, FileUp } from 'lucide-react'
 import { api } from '../api/client'
 import { ActiveFilters, FilterPanel, OfferList, OffersHeader, Pagination, useOfferQuery, useOffers } from '../components/Offers'
@@ -155,7 +154,6 @@ function ResumeCard({ profile, onUploaded }) {
         <p className="match-skills">
           Compétences trouvées : {profile.skills.slice(0, 10).map((s) => <span key={s} className="chip chip-brand">{s}</span>)}
           {profile.skills.length > 10 && <span>+ {profile.skills.length - 10}</span>}
-          <Link to="/profil" className="link-btn">Modifier</Link>
         </p>
       )}
 

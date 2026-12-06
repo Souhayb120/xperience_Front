@@ -243,6 +243,8 @@ a.card:hover, .card-link:hover { border-color: var(--brand); }
   .nav-logout { width: 44px; height: 44px; padding: 0; justify-content: center; }
   .nav-logout-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
+/* pages with the sidebar (or the phone tab bar): the page links live there only, not twice in the header */
+.nav-in-app .nav-page { display: none; }
 /* wide screens: the sidebar already has "Se déconnecter", no second one in the header */
 @media (min-width: 861px) {
   .nav-in-app .nav-logout { display: none; }

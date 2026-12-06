@@ -9,6 +9,13 @@ import { api } from '../api/client'
 // back to our backend for the review.
 const LIVE_URL = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token='
 const OUTPUT_RATE = 24000   // Gemini Live speaks 16-bit PCM at 24 kHz
+// Gemini streams its voice in real time (measured: 19-22 s turns, no hole, first word 0.6 s after the request).
+// A small store absorbs network jitter without adding a noticeable wait; if it still runs dry mid-sentence we
+// wait for REFILL_BUFFER so the rest comes as one piece instead of word-by-word stutter.
+const START_BUFFER = 0.3
+const REFILL_BUFFER = 0.3
+const MIC_TAIL_MS = 300   // the mic stays paused this long after the recruiter's last word (room echo)
+const decoder = new TextDecoder()
 // the recruiter ends with "L'entretien est terminé, merci." (backend END_SENTENCE): we hang up then
 const END_WORDS = 'entretien est termine'
 // collects the mic samples in ~40 ms chunks and sends them to the page
@@ -101,10 +108,13 @@ export default function Interview() {
     micSource.connect(micMeter)
 
     const ws = new WebSocket(LIVE_URL + encodeURIComponent(session.token))
-    const c = { ws, ctx, stream, sources: new Set(), nextTime: 0, ready: false, voiceMeter, micMeter }
+    // pending: voice stored before playing; aiTurn: the recruiter is talking (from its first word to turnComplete)
+    const c = { ws, ctx, stream, sources: new Set(), pending: [], started: false, aiTurn: false, quietUntil: 0,
+                nextTime: 0, ready: false, voiceMeter, micMeter }
     call.current = c
+    ws.binaryType = 'arraybuffer'   // read each message at once, in the order Google sent it (a Blob is read later)
     ws.onopen = () => ws.send(JSON.stringify({ setup: { model: session.model } }))
-    ws.onmessage = async (e) => onMessage(c, JSON.parse(typeof e.data === 'string' ? e.data : await e.data.text()))
+    ws.onmessage = (e) => onMessage(c, JSON.parse(typeof e.data === 'string' ? e.data : decoder.decode(e.data)))
     ws.onclose = () => {
       if (call.current !== c) return
       if (c.ready) return hangUp()   // closed by Google during the call (time limit, error): review what we have
@@ -113,7 +123,9 @@ export default function Interview() {
       setPhase('intro')
     }
     mic.port.onmessage = (e) => {
-      if (c.ready && ws.readyState === WebSocket.OPEN) {
+      // half-duplex: no mic while the recruiter speaks, or its own voice (speakers) would reach Gemini as an answer
+      const recruiterSpeaking = c.aiTurn || c.sources.size > 0 || c.pending.length > 0 || performance.now() < c.quietUntil
+      if (c.ready && !recruiterSpeaking && ws.readyState === WebSocket.OPEN) {
         ws.send(JSON.stringify({ realtimeInput: { audio: { data: toBase64(e.data), mimeType: `audio/pcm;rate=${ctx.sampleRate}` } } }))
       }
     }
@@ -134,38 +146,58 @@ export default function Interview() {
     }
     if (content.inputTranscription?.text) addLine('me', content.inputTranscription.text)
     if (content.outputTranscription?.text) addLine('ai', content.outputTranscription.text)
-    if (content.interrupted) stopVoice(c)   // the candidate spoke over the recruiter
+    if (content.interrupted) flush(c, true)   // never cut the recruiter mid-sentence: play what already came
+    if (content.generationComplete || content.turnComplete) flush(c, true)   // the turn is all here: play what is stored
+    if (content.turnComplete) {
+      c.aiTurn = false
+      c.started = false   // the next turn waits for its START_BUFFER again
+      if (c.sources.size === 0) setSpeaking(false)
+    }
     if (content.turnComplete && saidEnd()) {
       // let the last sentence finish, then hang up
       setTimeout(() => { if (call.current === c) hangUp() }, Math.max(0, c.nextTime - c.ctx.currentTime) * 1000 + 400)
     }
   }
 
+  // a piece of the recruiter's voice: queued right after the previous one while the voice is flowing,
+  // otherwise stored until there is enough to play without a gap
   function play(c, base64) {
     const bytes = Uint8Array.from(atob(base64), (ch) => ch.charCodeAt(0))
     const pcm = new Int16Array(bytes.buffer, 0, bytes.length >> 1)
     const buffer = c.ctx.createBuffer(1, pcm.length, OUTPUT_RATE)
     const channel = buffer.getChannelData(0)
     for (let i = 0; i < pcm.length; i++) channel[i] = pcm[i] / 32768
-    const source = c.ctx.createBufferSource()
-    source.buffer = buffer
-    source.connect(c.voiceMeter)
-    c.nextTime = Math.max(c.nextTime, c.ctx.currentTime)   // queue the chunks one after the other
-    source.start(c.nextTime)
-    c.nextTime += buffer.duration
-    c.sources.add(source)
+    c.aiTurn = true
     setSpeaking(true)
-    source.onended = () => {
-      c.sources.delete(source)
-      if (c.sources.size === 0) setSpeaking(false)
-    }
+    c.pending.push(buffer)
+    flush(c, false)
   }
 
-  function stopVoice(c) {
-    c.sources.forEach((s) => s.stop())
-    c.sources.clear()
-    c.nextTime = 0
-    setSpeaking(false)
+  // plays the stored voice when the voice is already flowing, when enough is stored, or when force (turn complete)
+  function flush(c, force) {
+    if (c.pending.length === 0) return
+    const flowing = c.started && c.nextTime > c.ctx.currentTime
+    const stored = c.pending.reduce((sum, b) => sum + b.duration, 0)
+    if (!flowing && !force && stored < (c.started ? REFILL_BUFFER : START_BUFFER)) return
+    if (c.started && !flowing) console.debug('[interview] voice ran dry mid-turn')   // the cause of an audible gap
+    c.nextTime = Math.max(c.nextTime, c.ctx.currentTime + 0.05)
+    for (const buffer of c.pending) {
+      const source = c.ctx.createBufferSource()
+      source.buffer = buffer
+      source.connect(c.voiceMeter)
+      source.start(c.nextTime)   // right after the previous piece: no gap
+      c.nextTime += buffer.duration
+      c.sources.add(source)
+      source.onended = () => {
+        c.sources.delete(source)
+        if (c.sources.size === 0) {
+          c.quietUntil = performance.now() + MIC_TAIL_MS
+          if (!c.aiTurn) setSpeaking(false)
+        }
+      }
+    }
+    c.pending = []
+    c.started = true
   }
 
   function addLine(who, text) {
@@ -255,7 +287,7 @@ export default function Interview() {
           <div className="interview-intro">
             <p>Un recruteur exigeant vous appelle et vous pose 6 questions sur votre CV et cette offre. Répondez à voix haute,
               comme au téléphone : il relance si une réponse est vague. Après l'appel, vous recevez une note et un conseil pour chaque réponse.</p>
-            <p className="muted">Mettez des écouteurs et installez-vous au calme. L'appel dure 10 minutes au plus.</p>
+            <p className="muted">Installez-vous au calme ; des écouteurs donnent un meilleur son. Le recruteur parle, puis c'est à vous : l'appel dure 10 minutes au plus.</p>
             <p className="muted">Votre CV et votre voix sont envoyés à Gemini (Google) pendant l'appel.</p>
             <button type="button" className="btn btn-primary" onClick={start}><Phone size={16} aria-hidden="true" /> Appeler le recruteur</button>
           </div>

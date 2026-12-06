@@ -393,6 +393,7 @@ a.card:hover, .card-link:hover { border-color: var(--brand); }
 /* above the row's stretched title link, so it gets its own click */
 .offer-ats { position: relative; z-index: 1; font-size: var(--fs-sm); font-weight: 600; color: var(--brand); }
 .offer-ats:hover { text-decoration: underline; text-underline-offset: 3px; }
+.offer-ats-done { text-decoration: none; padding: 0.1rem 0.5rem; border-radius: 6px; border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .score-badge { padding: 0.2rem 0.6rem; border-radius: 999px; background: var(--accent-soft); color: var(--brand); border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); font-weight: 750; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .offer-skills { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin: 0.5rem 0 0; font-size: var(--fs-sm); color: var(--muted); }
 .offers-state { display: grid; justify-items: center; gap: 0.75rem; padding: 2.5rem 1rem; text-align: center; color: var(--muted); }
@@ -441,6 +442,8 @@ a.card:hover, .card-link:hover { border-color: var(--brand); }
 .ats-partial { color: var(--ink); }
 .ats-missing { color: var(--danger); }
 .ats-meta { font-size: var(--fs-sm); margin-top: -0.5rem; }
+.ats-progress { display: flex; align-items: center; gap: 0.4rem; font-weight: 600; font-size: var(--fs-sm); }
+.ats-progress svg { flex: none; }
 .ats-checks { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
 .ats-checks li { display: flex; gap: 0.5rem; align-items: flex-start; }
 .ats-checks li > svg { flex: none; margin-top: 0.2rem; }

@@ -206,7 +206,7 @@ export function OfferList({ offers, error, hasFilters, onRetry, onClear, empty =
 
 // one offer on one line; the whole row opens the offer (the title link covers it).
 // score + matchingSkills only on "Mes offres"
-function OfferRow({ job, score, matchingSkills = [], back }) {
+function OfferRow({ job, score, matchingSkills = [], atsGrade, back }) {
   return (
     <li className="offer-row">
       <CompanyLogo company={job.company} />
@@ -225,10 +225,13 @@ function OfferRow({ job, score, matchingSkills = [], back }) {
       </div>
       <div className="offer-side">
         {score != null && <span className="score-badge" aria-label={`Correspondance ${score} %`}>{score} %</span>}
-        {/* "Mes offres" only: opens the offer and starts the ATS test of the CV */}
-        {score != null && (
+        {/* "Mes offres" only: the grade of the ATS test already made with this CV, or a link that starts one */}
+        {score != null && (atsGrade ? (
+          <Link to={`/offres/${job.id}`} state={{ back }} className={`offer-ats offer-ats-done ats-grade-${atsGrade}`}
+                aria-label={`Test ATS fait : note ${atsGrade}, voir le détail`}>ATS : {atsGrade}</Link>
+        ) : (
           <Link to={`/offres/${job.id}?ats=1`} state={{ back }} className="offer-ats">Test ATS</Link>
-        )}
+        ))}
         {job.postedAt && <time className="offer-date" dateTime={job.postedAt}>{relativeDate(job.postedAt)}</time>}
       </div>
     </li>

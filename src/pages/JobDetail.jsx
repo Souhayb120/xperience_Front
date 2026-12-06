@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, CircleAlert, CircleCheck, CircleX, MapPin } from 'lucide-react'
+import { ArrowLeft, CircleAlert, CircleCheck, CircleX, MapPin, TrendingDown, TrendingUp } from 'lucide-react'
 import { api } from '../api/client'
 import { CompanyLogo } from '../components/Offers'
 import { SkeletonCard } from '../components/Skeleton'
@@ -134,6 +134,13 @@ function AtsScan({ jobId }) {
               {report.summary && <p className="muted">{report.summary}</p>}
             </div>
           </div>
+          {report.previousScore != null && (
+            <p className={`ats-progress ${report.score >= report.previousScore ? 'ats-ok' : 'ats-missing'}`}>
+              {report.score >= report.previousScore ? <TrendingUp size={16} aria-hidden="true" /> : <TrendingDown size={16} aria-hidden="true" />}
+              Avec votre CV précédent : {report.previousGrade} ({report.previousScore} %), maintenant {report.grade} ({report.score} %),
+              {' '}{report.score >= report.previousScore ? '+' : ''}{report.score - report.previousScore} points
+            </p>
+          )}
           <p className="muted ats-meta">
             Testé le {new Date(report.testedAt).toLocaleDateString('fr-MA', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}
             {' · '}{report.remainingToday} {report.remainingToday > 1 ? 'tests restants' : 'test restant'} aujourd'hui

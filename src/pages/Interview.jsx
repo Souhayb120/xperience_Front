@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
-import { ArrowLeft, Phone, PhoneOff } from 'lucide-react'
+import { ArrowLeft, Mic, MicOff, Phone, PhoneOff } from 'lucide-react'
 import { api } from '../api/client'
 
 // Mock interview = a real voice call with a strict recruiter (Gemini Live). Our backend gives a one-use token
@@ -39,7 +39,9 @@ export default function Interview() {
   const [seconds, setSeconds] = useState(0)
   const [review, setReview] = useState(null)
   const [error, setError] = useState('')
-  const call = useRef(null)        // { ws, ctx, stream, sources, nextTime, ready } while the call is on
+  const [muted, setMuted] = useState(false)
+  const call = useRef(null)        // { ws, ctx, stream, sources, nextTime, ready, voiceMeter, micMeter } while the call is on
+  const startId = useRef(0)        // changes when the candidate hangs up while the call is still connecting
   const linesRef = useRef([])
   const turnsRef = useRef([])
 
@@ -54,8 +56,10 @@ export default function Interview() {
   }, [phase])
 
   async function start() {
+    const myStart = ++startId.current
     setError('')
     setPhase('connecting')
+    setMuted(false)
     linesRef.current = []
     setLines([])
     setSeconds(0)
@@ -79,14 +83,25 @@ export default function Interview() {
 
     const ctx = new AudioContext()
     await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([MIC_WORKLET], { type: 'text/javascript' })))
+    if (startId.current !== myStart) {   // hung up while connecting
+      stream.getTracks().forEach((t) => t.stop())
+      void ctx.close()
+      return
+    }
     const mic = new AudioWorkletNode(ctx, 'mic')
     const silent = ctx.createGain()
     silent.gain.value = 0   // the mic node only runs when connected to the output: connect it, muted
-    ctx.createMediaStreamSource(stream).connect(mic)
+    const micSource = ctx.createMediaStreamSource(stream)
+    micSource.connect(mic)
     mic.connect(silent).connect(ctx.destination)
+    // the two meters move the orb of the call screen: the recruiter's voice, and the candidate's mic
+    const voiceMeter = ctx.createAnalyser()
+    voiceMeter.connect(ctx.destination)
+    const micMeter = ctx.createAnalyser()
+    micSource.connect(micMeter)
 
     const ws = new WebSocket(LIVE_URL + encodeURIComponent(session.token))
-    const c = { ws, ctx, stream, sources: new Set(), nextTime: 0, ready: false }
+    const c = { ws, ctx, stream, sources: new Set(), nextTime: 0, ready: false, voiceMeter, micMeter }
     call.current = c
     ws.onopen = () => ws.send(JSON.stringify({ setup: { model: session.model } }))
     ws.onmessage = async (e) => onMessage(c, JSON.parse(typeof e.data === 'string' ? e.data : await e.data.text()))
@@ -134,7 +149,7 @@ export default function Interview() {
     for (let i = 0; i < pcm.length; i++) channel[i] = pcm[i] / 32768
     const source = c.ctx.createBufferSource()
     source.buffer = buffer
-    source.connect(c.ctx.destination)
+    source.connect(c.voiceMeter)
     c.nextTime = Math.max(c.nextTime, c.ctx.currentTime)   // queue the chunks one after the other
     source.start(c.nextTime)
     c.nextTime += buffer.duration
@@ -176,7 +191,12 @@ export default function Interview() {
   }
 
   function hangUp() {
-    if (!call.current) return
+    if (!call.current?.ready) {   // still connecting: just cancel
+      startId.current += 1
+      closeCall()
+      setPhase('intro')
+      return
+    }
     closeCall()
     turnsRef.current = toTurns(linesRef.current)
     if (!turnsRef.current.some((t) => t.answer.trim())) {
@@ -185,6 +205,23 @@ export default function Interview() {
       return
     }
     void sendReview()
+  }
+
+  function toggleMute() {
+    call.current?.stream.getAudioTracks().forEach((t) => { t.enabled = muted })   // a muted track sends silence
+    setMuted(!muted)
+  }
+
+  // 0..1: how loud the recruiter is (while it speaks) or the candidate's mic (otherwise)
+  function level() {
+    const c = call.current
+    if (!c) return 0
+    const meter = c.sources.size > 0 ? c.voiceMeter : c.micMeter
+    const samples = new Float32Array(meter.fftSize)
+    meter.getFloatTimeDomainData(samples)
+    let sum = 0
+    for (const v of samples) sum += v * v
+    return Math.min(1, Math.sqrt(sum / samples.length) * 5)
   }
 
   async function sendReview() {
@@ -224,25 +261,8 @@ export default function Interview() {
           </div>
         )}
 
-        {onCall && (
-          <div className="interview-call">
-            <p className="interview-status" aria-live="polite">
-              {phase === 'connecting' ? 'Connexion…' : speaking ? 'Le recruteur parle…' : 'À vous de parler'}
-              {phase === 'live' && <span className="muted"> · {formatTime(seconds)}</span>}
-            </p>
-            <div className="interview-subtitles">
-              {lines.length === 0 && <p className="muted">Les sous-titres de l'appel s'affichent ici.</p>}
-              {lines.slice(-6).map((l, i) => (
-                <p key={lines.length - 6 + i} className={l.who === 'ai' ? 'interview-ai' : ''}>
-                  <strong>{l.who === 'ai' ? 'Recruteur' : 'Vous'} :</strong> {l.text}
-                </p>
-              ))}
-            </div>
-            <button type="button" className="btn btn-danger" onClick={hangUp} disabled={phase === 'connecting'}>
-              <PhoneOff size={16} aria-hidden="true" /> Raccrocher
-            </button>
-          </div>
-        )}
+        <CallScreen open={onCall} phase={phase} speaking={speaking} muted={muted} seconds={seconds}
+                    caption={lines.at(-1)} job={job} level={level} onMute={toggleMute} onHangUp={hangUp} />
 
         {phase === 'reviewing' && <p className="interview-status" aria-live="polite">Le recruteur rédige son évaluation…</p>}
         {phase === 'failed' && <button type="button" className="btn btn-primary" onClick={sendReview}>Réessayer l'évaluation</button>}
@@ -278,6 +298,72 @@ export default function Interview() {
         )}
       </section>
     </div>
+  )
+}
+
+// The call screen, like the voice mode of ChatGPT or Gemini: a modal (native <dialog>: focus kept inside, Escape
+// = hang up) with an orb that follows the real voice level, the last subtitle, and the mute / hang up buttons.
+function CallScreen({ open, phase, speaking, muted, seconds, caption, job, level, onMute, onHangUp }) {
+  const dialog = useRef(null)
+  const orb = useRef(null)
+  const levelRef = useRef(level)
+  levelRef.current = level
+
+  useEffect(() => {
+    const d = dialog.current
+    if (open && !d.open) d.showModal()
+    if (!open && d.open) d.close()
+  }, [open])
+
+  // the orb's size follows the voice, 60 times a second, without re-rendering React
+  useEffect(() => {
+    if (!open) return
+    let frame
+    let smooth = 0
+    const tick = () => {
+      smooth = smooth * 0.75 + levelRef.current() * 0.25
+      orb.current?.style.setProperty('--level', smooth.toFixed(3))
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [open])
+
+  const state = phase === 'connecting' ? 'connecting' : speaking ? 'speaking' : muted ? 'muted' : 'listening'
+  const status = { connecting: 'Connexion au recruteur…', speaking: 'Le recruteur parle', muted: 'Micro coupé', listening: 'À vous, parlez' }[state]
+  const text = caption?.text.trim() ?? ''
+
+  return (
+    <dialog ref={dialog} className="call-modal" aria-labelledby="call-title" aria-describedby="call-status"
+            onCancel={(e) => { e.preventDefault(); onHangUp() }}>
+      <div className="call-screen">
+        <header className="call-head">
+          <h2 id="call-title">Entretien{job?.company ? ` · ${job.company}` : ''}</h2>
+          <p>{job?.title}</p>
+          <p className="call-timer">{phase === 'live' ? formatTime(seconds) : '·'}</p>
+        </header>
+
+        <div className="call-stage" aria-hidden="true">
+          <div ref={orb} className={`call-orb is-${state}`} />
+        </div>
+
+        <p id="call-status" className="call-status" aria-live="polite">{status}</p>
+        <p className="call-caption">
+          {text && <><span>{caption.who === 'ai' ? 'Recruteur' : 'Vous'}</span> {text.length > 180 ? '…' + text.slice(-180) : text}</>}
+        </p>
+
+        <div className="call-controls">
+          <button type="button" className="call-btn" onClick={onMute} aria-pressed={muted} disabled={phase !== 'live'}>
+            <span className="call-btn-icon">{muted ? <MicOff size={24} aria-hidden="true" /> : <Mic size={24} aria-hidden="true" />}</span>
+            {muted ? 'Réactiver' : 'Micro'}
+          </button>
+          <button type="button" className="call-btn call-btn-end" onClick={onHangUp} autoFocus>
+            <span className="call-btn-icon"><PhoneOff size={24} aria-hidden="true" /></span>
+            Raccrocher
+          </button>
+        </div>
+      </div>
+    </dialog>
   )
 }
 

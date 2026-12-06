@@ -10,6 +10,7 @@ import RegisterCandidate from './pages/RegisterCandidate'
 import Dashboard from './pages/Dashboard'
 import Profile from './pages/Profile'
 import Matches from './pages/Matches'
+import Interview from './pages/Interview'
 import NotFound from './pages/NotFound'
 import { AdminCareerSites, AdminJobs, AdminSchools, AdminUsers } from './pages/AdminPages'
 
@@ -35,6 +36,7 @@ export default function App() {
           }
         />
         <Route path="profil" element={<RequireAuth><Profile /></RequireAuth>} />
+        <Route path="entretien/:id" element={<RequireAuth role="CANDIDATE"><Interview /></RequireAuth>} />
         <Route path="mes-offres" element={<RequireAuth role="CANDIDATE"><Matches /></RequireAuth>} />
         <Route path="admin/utilisateurs" element={<RequireAuth><AdminUsers /></RequireAuth>} />
         <Route path="admin/ecoles" element={<RequireAuth><AdminSchools /></RequireAuth>} />

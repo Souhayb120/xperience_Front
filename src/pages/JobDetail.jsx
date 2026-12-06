@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, CircleAlert, CircleCheck, CircleX, MapPin, TrendingDown, TrendingUp } from 'lucide-react'
+import { ArrowLeft, ChevronRight, CircleAlert, CircleCheck, CircleX, MapPin, Phone, ScanSearch, TrendingDown, TrendingUp } from 'lucide-react'
 import { api } from '../api/client'
 import { CompanyLogo } from '../components/Offers'
 import { SkeletonCard } from '../components/Skeleton'
@@ -11,6 +11,14 @@ export default function JobDetail() {
   const { state } = useLocation()
   const [job, setJob] = useState(null)
   const [error, setError] = useState('')
+  const [, setParams] = useSearchParams()
+
+  // "Tester mon CV": ?ats=1 makes the ATS section show the saved test or start one; then scroll to it
+  function openAts() {
+    setParams({ ats: '1' }, { replace: true, state })
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    document.getElementById('ats-scan')?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' })
+  }
 
   useEffect(() => {
     api(`/jobs/${id}`).then(setJob).catch((e) => setError(e.status === 404 ? "Cette offre n'existe plus." : e.message))
@@ -58,15 +66,30 @@ export default function JobDetail() {
             <p className="muted">Pas de lien de candidature pour cette offre.</p>
           )}
 
-          <AtsScan jobId={job.id} />
-
-          <section className="ats-scan" aria-labelledby="interview-link-title">
-            <div className="ats-head">
-              <h2 id="interview-link-title">Entraînez-vous à l'entretien</h2>
-              <Link to={`/entretien/${job.id}`} state={state} className="btn btn-ghost">Simuler un entretien</Link>
+          {/* the two coaching tools, right under "Postuler" (which stays the one primary button) */}
+          <section className="prep" aria-labelledby="prep-title">
+            <h2 id="prep-title">Préparez votre candidature</h2>
+            <div className="prep-tools">
+              <button type="button" className="prep-tool" onClick={openAts}>
+                <ScanSearch className="prep-icon" size={26} aria-hidden="true" />
+                <span className="prep-text">
+                  <strong>Tester mon CV (ATS)</strong>
+                  <span>Ce que le logiciel du recruteur lit dans votre CV, et quoi corriger</span>
+                </span>
+                <ChevronRight className="prep-arrow" size={18} aria-hidden="true" />
+              </button>
+              <Link to={`/entretien/${job.id}`} state={state} className="prep-tool">
+                <Phone className="prep-icon" size={26} aria-hidden="true" />
+                <span className="prep-text">
+                  <strong>Simuler l'entretien</strong>
+                  <span>Un appel vocal avec un recruteur exigeant, puis une note par réponse</span>
+                </span>
+                <ChevronRight className="prep-arrow" size={18} aria-hidden="true" />
+              </Link>
             </div>
-            <p className="muted">Un recruteur exigeant vous appelle et vous interroge sur votre CV et cette offre, puis note chaque réponse.</p>
           </section>
+
+          <AtsScan jobId={job.id} />
         </article>
       )}
     </div>
@@ -117,7 +140,7 @@ function AtsScan({ jobId }) {
   const failed = report?.checks?.filter((c) => !c.ok) ?? []
 
   return (
-    <section className="ats-scan" aria-labelledby="ats-title" aria-busy={loading}>
+    <section id="ats-scan" className="ats-scan" aria-labelledby="ats-title" aria-busy={loading}>
       <div className="ats-head">
         <h2 id="ats-title">Test ATS de votre CV</h2>
         <button type="button" className="btn btn-ghost" onClick={scan} disabled={loading || checking}>

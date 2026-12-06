@@ -889,3 +889,23 @@ a.mini-offer:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px
 @media (prefers-reduced-motion: reduce) {
   .call-orb, .call-orb::after { transform: none; animation: none; transition: none; }
 }
+
+/* offer page: the two coaching tools (ATS test, interview call) under "Postuler" */
+.prep { display: grid; gap: 0.6rem; border-top: 1px solid var(--line); padding-top: 1.25rem; }
+.prep h2 { margin: 0; font-size: var(--fs-lg); }
+.prep-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.75rem; }
+.prep-tool {
+  display: flex; align-items: center; gap: 0.85rem; min-height: 76px; padding: 0.9rem 1rem; text-align: left;
+  border: 1.5px solid var(--brand); border-radius: var(--radius); background: var(--brand-soft); color: var(--ink);
+  font: inherit; text-decoration: none; cursor: pointer; transition: background-color 0.15s, border-color 0.15s;
+}
+.prep-tool:hover { background: var(--surface); }
+.prep-tool:active { transform: translateY(1px); }
+.prep-icon { flex: none; color: var(--brand); }
+.prep-text { display: grid; gap: 0.15rem; flex: 1; }
+.prep-text strong { font-family: var(--font-display); font-size: 1rem; color: var(--brand); }
+.prep-text span { font-size: var(--fs-sm); color: var(--muted); line-height: 1.35; }
+.prep-arrow { flex: none; color: var(--brand); transition: transform 0.15s; }
+.prep-tool:hover .prep-arrow { transform: translateX(3px); }
+#ats-scan { scroll-margin-top: 5rem; }   /* the sticky header does not hide the title after the scroll */
+@media (prefers-reduced-motion: reduce) { .prep-tool, .prep-arrow { transition: none; } .prep-tool:hover .prep-arrow { transform: none; } }

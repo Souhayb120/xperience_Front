@@ -65,7 +65,7 @@ export default function JobDetail() {
               <h2 id="interview-link-title">Entraînez-vous à l'entretien</h2>
               <Link to={`/entretien/${job.id}`} state={state} className="btn btn-ghost">Simuler un entretien</Link>
             </div>
-            <p className="muted">Un recruteur exigeant vous interroge à l'oral sur votre CV et cette offre, puis note chaque réponse.</p>
+            <p className="muted">Un recruteur exigeant vous appelle et vous interroge sur votre CV et cette offre, puis note chaque réponse.</p>
           </section>
         </article>
       )}

@@ -284,10 +284,12 @@ function ImportPanel({ source, onImported }) {
   async function run() {
     setState({ running: true, message: '', error: '' })
     try {
-      const { read, added } = await api(`/admin/scraper/run?source=${source}&days=${days}`, { method: 'POST' })
+      const { read, added, running } = await api(`/admin/scraper/run?source=${source}&days=${days}`, { method: 'POST' })
       setState({
         running: false, error: '',
-        message: added > 0
+        message: running
+          ? "Import lancé : il continue sur le serveur pendant 10 à 15 minutes. Rechargez ce tableau ensuite pour voir les nouvelles offres."
+          : added > 0
           ? `${added} nouvelle(s) offre(s) ajoutée(s) sur ${read} lue(s).`
           : `Aucune nouvelle offre : les ${read} offres lues sont déjà dans Xperience.`,
       })
@@ -303,7 +305,7 @@ function ImportPanel({ source, onImported }) {
         <h2 id="import-panel-title">Importer depuis {SOURCE_NAMES[source]}</h2>
         <p className="muted">
           {source === 'linkedin'
-            ? "Choisissez la période : les 100 offres LinkedIn les plus récentes au Maroc sont lues via Apify (1 à 2 minutes, payant au-delà du crédit gratuit), seules les fonctions support sont ajoutées, sans doublons."
+            ? "Choisissez la période : une recherche LinkedIn par domaine (RH, finance, IT, commercial, santé, hôtellerie…, 30 offres chacun) via Apify, environ 0,75 $ par import. Les offres déjà connues sont ignorées."
             : 'Choisissez la période : les offres publiées depuis cette date sur les sites carrières actifs (page Sites carrières) sont ajoutées, sans doublons.'}
         </p>
       </div>

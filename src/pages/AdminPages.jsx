@@ -164,7 +164,7 @@ export function AdminSchools() {
 }
 
 // ---------- offers ----------
-const SOURCE_NAMES = { dreamjob: 'Dreamjob.ma', 'emploi-public': 'Emploi public', carriere: 'Carrières entreprises', admin: 'Admin', seed: 'Exemple' }
+const SOURCE_NAMES = { dreamjob: 'Dreamjob.ma', 'emploi-public': 'Emploi public', carriere: 'Carrières entreprises', linkedin: 'LinkedIn', admin: 'Admin', seed: 'Exemple' }
 const SORTS = [
   ['date-desc', 'Plus récentes'],
   ['date-asc', 'Plus anciennes'],
@@ -173,7 +173,7 @@ const SORTS = [
 ]
 const PERIODS = [[1, "Aujourd'hui"], [7, '7 jours'], [15, '15 jours'], [30, '1 mois'], [60, '2 mois']]
 const MAX_DAYS = 62
-const IMPORT_SOURCES = ['dreamjob', 'emploi-public', 'carriere']   // the sources the admin can import from
+const IMPORT_SOURCES = ['dreamjob', 'emploi-public', 'carriere', 'linkedin']   // the sources the admin can import from
 const isoDay = (date) => date.toISOString().slice(0, 10)
 
 export function AdminJobs() {
@@ -303,7 +303,9 @@ function ImportPanel({ source, onImported }) {
       <div className="import-panel-head">
         <h2 id="import-panel-title">Importer depuis {SOURCE_NAMES[source]}</h2>
         <p className="muted">
-          {isDreamjob
+          {source === 'linkedin'
+            ? "Choisissez la période : les 100 offres LinkedIn les plus récentes au Maroc sont lues via Apify (1 à 2 minutes, payant au-delà du crédit gratuit), seules les fonctions support sont ajoutées, sans doublons."
+            : isDreamjob
             ? 'Choisissez la période : les offres publiées depuis cette date sont ajoutées de la plus ancienne à la plus récente, sans doublons.'
             : 'Choisissez la période : les concours de la fonction publique publiés depuis cette date et encore ouverts sont ajoutés, du plus ancien au plus récent. Chaque concours est lu sur sa page : comptez quelques minutes pour un mois.'}
         </p>

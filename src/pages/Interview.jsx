@@ -9,11 +9,13 @@ import { api } from '../api/client'
 // back to our backend for the review.
 const LIVE_URL = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token='
 const OUTPUT_RATE = 24000   // Gemini Live speaks 16-bit PCM at 24 kHz
-// Gemini streams its voice in real time (measured: 19-22 s turns, no hole, first word 0.6 s after the request).
-// A small store absorbs network jitter without adding a noticeable wait; if it still runs dry mid-sentence we
-// wait for REFILL_BUFFER so the rest comes as one piece instead of word-by-word stutter.
+// Gemini streams its voice in real time (measured: 19-22 s turns, no hole, first word 0.6 s after the request),
+// so the store before playing is the only margin against network jitter. It starts small (fast replies) and grows
+// by BUFFER_STEP each time the voice runs dry mid-sentence, up to MAX_BUFFER, for the rest of the call:
+// a shaky connection gives one gap, then a steady voice; a good one stays fast.
 const START_BUFFER = 0.3
-const REFILL_BUFFER = 0.3
+const BUFFER_STEP = 0.4
+const MAX_BUFFER = 2
 const MIC_TAIL_MS = 300   // the mic stays paused this long after the recruiter's last word (room echo)
 const decoder = new TextDecoder()
 // the recruiter ends with "L'entretien est terminé, merci." (backend END_SENTENCE): we hang up then
@@ -110,7 +112,7 @@ export default function Interview() {
     const ws = new WebSocket(LIVE_URL + encodeURIComponent(session.token))
     // pending: voice stored before playing; aiTurn: the recruiter is talking (from its first word to turnComplete)
     const c = { ws, ctx, stream, sources: new Set(), pending: [], started: false, aiTurn: false, quietUntil: 0,
-                nextTime: 0, ready: false, voiceMeter, micMeter }
+                nextTime: 0, ready: false, voiceMeter, micMeter, buffer: START_BUFFER }
     call.current = c
     ws.binaryType = 'arraybuffer'   // read each message at once, in the order Google sent it (a Blob is read later)
     ws.onopen = () => ws.send(JSON.stringify({ setup: { model: session.model } }))
@@ -150,7 +152,7 @@ export default function Interview() {
     if (content.generationComplete || content.turnComplete) flush(c, true)   // the turn is all here: play what is stored
     if (content.turnComplete) {
       c.aiTurn = false
-      c.started = false   // the next turn waits for its START_BUFFER again
+      c.started = false   // the next turn waits for its buffer again (c.buffer: grown if the voice ran dry)
       if (c.sources.size === 0) setSpeaking(false)
     }
     if (content.turnComplete && saidEnd()) {
@@ -178,8 +180,12 @@ export default function Interview() {
     if (c.pending.length === 0) return
     const flowing = c.started && c.nextTime > c.ctx.currentTime
     const stored = c.pending.reduce((sum, b) => sum + b.duration, 0)
-    if (!flowing && !force && stored < (c.started ? REFILL_BUFFER : START_BUFFER)) return
-    if (c.started && !flowing) console.debug('[interview] voice ran dry mid-turn')   // the cause of an audible gap
+    if (!flowing && !force && stored < c.buffer) return
+    if (c.started && !flowing && !force) {
+      // the voice ran dry mid-sentence (network jitter): keep more in reserve from now on
+      c.buffer = Math.min(MAX_BUFFER, c.buffer + BUFFER_STEP)
+      console.debug(`[interview] voice ran dry, buffer now ${c.buffer} s`)
+    }
     c.nextTime = Math.max(c.nextTime, c.ctx.currentTime + 0.05)
     for (const buffer of c.pending) {
       const source = c.ctx.createBufferSource()

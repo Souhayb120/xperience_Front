@@ -164,7 +164,7 @@ export function AdminSchools() {
 }
 
 // ---------- offers ----------
-const SOURCE_NAMES = { dreamjob: 'Dreamjob.ma', 'emploi-public': 'Emploi public', carriere: 'Carrières entreprises', linkedin: 'LinkedIn', admin: 'Admin', seed: 'Exemple' }
+const SOURCE_NAMES = { carriere: 'Carrières entreprises', linkedin: 'LinkedIn' }
 const SORTS = [
   ['date-desc', 'Plus récentes'],
   ['date-asc', 'Plus anciennes'],
@@ -173,7 +173,7 @@ const SORTS = [
 ]
 const PERIODS = [[1, "Aujourd'hui"], [7, '7 jours'], [15, '15 jours'], [30, '1 mois'], [60, '2 mois']]
 const MAX_DAYS = 62
-const IMPORT_SOURCES = ['dreamjob', 'emploi-public', 'carriere', 'linkedin']   // the sources the admin can import from
+const IMPORT_SOURCES = ['carriere', 'linkedin']   // the only offer sources (2026-12-07)
 const isoDay = (date) => date.toISOString().slice(0, 10)
 
 export function AdminJobs() {
@@ -209,7 +209,7 @@ export function AdminJobs() {
         <span className="muted">{result ? `${result.page.totalElements} offre(s)` : ''}</span>
       </div>
 
-      {/* one tab per source: Dreamjob.ma and Emploi public offers are kept apart, each with its own import */}
+      {/* one tab per source: career sites and LinkedIn offers are kept apart, each with its own import */}
       <div className="source-tabs" role="tablist" aria-label="Source des offres">
         {['', ...IMPORT_SOURCES, ...choices.sources.filter((s) => !IMPORT_SOURCES.includes(s))].map((s) => (
           <button key={s || 'all'} type="button" role="tab" aria-selected={filters.source === s}
@@ -222,7 +222,7 @@ export function AdminJobs() {
 
       {IMPORT_SOURCES.includes(filters.source)
         ? <ImportPanel key={filters.source} source={filters.source} onImported={() => { reload(); loadChoices() }} />
-        : <p className="muted import-hint">Pour importer des offres, ouvrez l'onglet Dreamjob.ma ou Emploi public.</p>}
+        : <p className="muted import-hint">Pour importer des offres, ouvrez l'onglet Carrières entreprises ou LinkedIn.</p>}
 
       <div className="card filters" role="search">
         <input className="input" type="search" placeholder="Rechercher un titre ou une entreprise…"
@@ -271,7 +271,7 @@ export function AdminJobs() {
 }
 
 // imports the offers of one source published in a chosen period, from the oldest to the newest.
-// Emploi public: only the contests still open, and each contest page is read (slower).
+// LinkedIn: one Apify run (1-2 minutes, paid beyond the free credit).
 function ImportPanel({ source, onImported }) {
   const today = new Date()
   const [since, setSince] = useState(isoDay(new Date(today.getTime() - 6 * 86400000)))
@@ -280,7 +280,6 @@ function ImportPanel({ source, onImported }) {
   // both dates at midnight UTC, so the difference is a whole number of days
   const days = Math.round((Date.parse(isoDay(today)) - Date.parse(since)) / 86400000) + 1
   const pickPeriod = (n) => setSince(isoDay(new Date(today.getTime() - (n - 1) * 86400000)))
-  const isDreamjob = source === 'dreamjob'
 
   async function run() {
     setState({ running: true, message: '', error: '' })
@@ -305,9 +304,7 @@ function ImportPanel({ source, onImported }) {
         <p className="muted">
           {source === 'linkedin'
             ? "Choisissez la période : les 100 offres LinkedIn les plus récentes au Maroc sont lues via Apify (1 à 2 minutes, payant au-delà du crédit gratuit), seules les fonctions support sont ajoutées, sans doublons."
-            : isDreamjob
-            ? 'Choisissez la période : les offres publiées depuis cette date sont ajoutées de la plus ancienne à la plus récente, sans doublons.'
-            : 'Choisissez la période : les concours de la fonction publique publiés depuis cette date et encore ouverts sont ajoutés, du plus ancien au plus récent. Chaque concours est lu sur sa page : comptez quelques minutes pour un mois.'}
+            : 'Choisissez la période : les offres publiées depuis cette date sur les sites carrières actifs (page Sites carrières) sont ajoutées, sans doublons.'}
         </p>
       </div>
       <div className="import-panel-row">

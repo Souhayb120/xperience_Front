@@ -63,7 +63,7 @@ export function AdminUsers() {
                 <td className="cell-actions">
                   {/* schools are deleted from their own page (with their data) */}
                   {user.role === 'CANDIDATE' && (
-                    <button className="btn btn-ghost btn-sm" onClick={() => remove(user)}>Supprimer</button>
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => remove(user)} aria-label={`Supprimer ${user.fullName}`}>Supprimer</button>
                   )}
                 </td>
               </tr>
@@ -149,7 +149,7 @@ export function AdminSchools() {
                 <td className="cell-actions">
                   <div className="row" style={{ justifyContent: 'flex-end' }}>
                     <button className="btn btn-ghost btn-sm" onClick={() => newCode(school)}>Nouveau code</button>
-                    <button className="btn btn-ghost btn-sm" onClick={() => remove(school)}>Supprimer</button>
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => remove(school)} aria-label={`Supprimer l'école ${school.name}`}>Supprimer</button>
                   </div>
                 </td>
               </tr>
@@ -258,7 +258,7 @@ export function AdminJobs() {
                 <td data-label="Fonction">{job.category ?? <span className="muted">n.c.</span>}</td>
                 <td data-label="Source"><span className="chip">{SOURCE_NAMES[job.source] ?? job.source}</span></td>
                 <td data-label="Publiée le">{job.postedAt ? new Date(job.postedAt).toLocaleDateString('fr-MA') : <span className="muted">n.c.</span>}</td>
-                <td className="cell-actions"><button className="btn btn-ghost btn-sm" onClick={() => remove(job)}>Supprimer</button></td>
+                <td className="cell-actions"><button type="button" className="btn btn-ghost btn-sm" onClick={() => remove(job)} aria-label={`Supprimer l'offre ${job.title}`}>Supprimer</button></td>
               </tr>
             ))}
           </tbody>
@@ -436,11 +436,11 @@ export function AdminCareerSites() {
                 <td data-label="Statut"><span className={`chip ${site.active ? 'chip-brand' : ''}`}>{site.active ? 'Actif' : 'En pause'}</span></td>
                 <td className="cell-actions">
                   <div className="row" style={{ justifyContent: 'flex-end' }}>
-                    <button className="btn btn-primary btn-sm" onClick={() => run(site)} disabled={running !== null}>
+                    <button type="button" className="btn btn-primary btn-sm" onClick={() => run(site)} disabled={running !== null} aria-label={`Importer les offres de ${site.companyName}`}>
                       {running === site.id ? 'Import…' : 'Importer'}
                     </button>
-                    <button className="btn btn-ghost btn-sm" onClick={() => toggle(site)}>{site.active ? 'Mettre en pause' : 'Activer'}</button>
-                    <button className="btn btn-ghost btn-sm" onClick={() => remove(site)}>Supprimer</button>
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => toggle(site)} aria-label={`${site.active ? 'Mettre en pause' : 'Activer'} ${site.companyName}`}>{site.active ? 'Mettre en pause' : 'Activer'}</button>
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => remove(site)} aria-label={`Supprimer ${site.companyName}`}>Supprimer</button>
                   </div>
                 </td>
               </tr>

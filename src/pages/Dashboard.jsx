@@ -157,7 +157,7 @@ function ProfileCard({ profile }) {
       <h2 id="profil-title" style={{ fontSize: 'var(--fs-lg)', margin: 0 }}>Mon profil</h2>
       <dl className="kv">
         <dt>Ville</dt><dd>{profile.city ?? 'À compléter'}</dd>
-        <dt>Expérience</dt><dd>{profile.yearsExperience != null ? `${profile.yearsExperience} an(s)` : 'À compléter'}</dd>
+        <dt>Expérience</dt><dd>{profile.yearsExperience != null ? `${profile.yearsExperience} ${profile.yearsExperience > 1 ? 'ans' : 'an'}` : 'À compléter'}</dd>
         <dt>École</dt><dd>{profile.school ? `${profile.school.name} (${profile.school.city})` : 'Aucune'}</dd>
       </dl>
       <div className="row">
@@ -240,7 +240,7 @@ function SchoolStudents() {
               <div>
                 <h3 style={{ margin: 0 }}>{student.fullName}</h3>
                 <p className="muted" style={{ margin: 0 }}>
-                  {[student.city, student.yearsExperience != null && `${student.yearsExperience} an(s) d'expérience`, student.email]
+                  {[student.city, student.yearsExperience != null && `${student.yearsExperience} ${student.yearsExperience > 1 ? 'ans' : 'an'} d'expérience`, student.email]
                     .filter(Boolean).join(', ')}
                 </p>
               </div>

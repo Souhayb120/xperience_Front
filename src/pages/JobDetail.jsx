@@ -51,7 +51,8 @@ export default function JobDetail() {
             {job.postedAt && <time dateTime={job.postedAt}>Publiée le {new Date(job.postedAt).toLocaleDateString('fr-MA', { day: 'numeric', month: 'long', year: 'numeric' })}</time>}
           </p>
 
-          {job.summary && <p className="offer-summary">{job.summary}</p>}
+          {/* some sources leave 3-5 empty lines between paragraphs: one is enough */}
+          {job.summary && <p className="offer-summary">{job.summary.replace(/\n\s*\n\s*(\n\s*)+/g, '\n\n')}</p>}
 
           {job.skills?.length > 0 && (
             <p className="match-skills">Compétences : {job.skills.map((s) => <span key={s} className="chip chip-brand">{s}</span>)}</p>
@@ -139,6 +140,9 @@ function AtsScan({ jobId }) {
 
   const failed = report?.checks?.filter((c) => !c.ok) ?? []
 
+  // nothing tested yet: the "Tester mon CV (ATS)" card above is the one way to start (no second button)
+  if (!report && !error && !loading && !autoStart) return <section id="ats-scan" aria-hidden="true" />
+
   return (
     <section id="ats-scan" className="ats-scan" aria-labelledby="ats-title" aria-busy={loading}>
       <div className="ats-head">
@@ -147,9 +151,6 @@ function AtsScan({ jobId }) {
           {loading ? 'Analyse en cours…' : report ? 'Relancer le test' : 'Tester mon CV pour cette offre'}
         </button>
       </div>
-      {!report && !error && !loading && !checking && (
-        <p className="muted">Les recruteurs trient souvent les CV avec un logiciel (ATS). Voyez ce qu'il trouve dans votre CV pour cette offre, et quoi changer avant de postuler.</p>
-      )}
       {error && (
         <p className="alert alert-error" role="alert">
           {error} {error.includes('CV') && <Link to="/profil">Ajouter mon CV</Link>}

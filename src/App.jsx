@@ -35,13 +35,13 @@ export default function App() {
             </RequireAuth>
           }
         />
-        <Route path="profil" element={<RequireAuth><Profile /></RequireAuth>} />
+        <Route path="profil" element={<RequireAuth role="CANDIDATE"><Profile /></RequireAuth>} />
         <Route path="entretien/:id" element={<RequireAuth role="CANDIDATE"><Interview /></RequireAuth>} />
         <Route path="mes-offres" element={<RequireAuth role="CANDIDATE"><Matches /></RequireAuth>} />
-        <Route path="admin/utilisateurs" element={<RequireAuth><AdminUsers /></RequireAuth>} />
-        <Route path="admin/ecoles" element={<RequireAuth><AdminSchools /></RequireAuth>} />
-        <Route path="admin/offres" element={<RequireAuth><AdminJobs /></RequireAuth>} />
-        <Route path="admin/sites-carrieres" element={<RequireAuth><AdminCareerSites /></RequireAuth>} />
+        <Route path="admin/utilisateurs" element={<RequireAuth role="ADMIN"><AdminUsers /></RequireAuth>} />
+        <Route path="admin/ecoles" element={<RequireAuth role="ADMIN"><AdminSchools /></RequireAuth>} />
+        <Route path="admin/offres" element={<RequireAuth role="ADMIN"><AdminJobs /></RequireAuth>} />
+        <Route path="admin/sites-carrieres" element={<RequireAuth role="ADMIN"><AdminCareerSites /></RequireAuth>} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

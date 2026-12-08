@@ -7,7 +7,7 @@ export default function AuthLayout({ title, intro, children }) {
       <aside className="auth-visual">
         {/* Photo: Cedric Fauntleroy on Pexels (free licence) */}
         <div className="auth-photo-wrap">
-          <img className="auth-photo" src="/images/login.jpg" alt="" />
+          <img className="auth-photo" src="/images/login.jpg" alt="" width="1200" height="1800" />
         </div>
         <div className="auth-visual-inner">
           <div>

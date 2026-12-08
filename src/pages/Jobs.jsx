@@ -13,10 +13,10 @@ export default function Jobs({ internships = false }) {
   return (
     <div className="wrap page">
       <OffersHeader
-        title={internships ? 'Stages en fonctions support' : "Offres d'emploi en fonctions support"}
+        title={internships ? 'Stages au Maroc' : "Offres d'emploi au Maroc"}
         text={internships
-          ? 'Stages, PFE et alternances en RH, finance, juridique, IT et marketing, partout au Maroc.'
-          : 'RH, finance, juridique, achats, IT, marketing et qualité, partout au Maroc. Mises à jour chaque jour.'}
+          ? 'Stages, PFE et alternances dans tous les métiers, partout au Maroc.'
+          : "RH, finance, IT, commercial, ingénierie, hôtellerie et bien d'autres métiers, partout au Maroc."}
         q={query.q}
         onSearch={(q) => query.update({ q })}
       />

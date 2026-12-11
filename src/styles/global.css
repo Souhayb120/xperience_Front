@@ -911,3 +911,8 @@ a.mini-offer:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px
 .prep-tool:hover .prep-arrow { transform: translateX(3px); }
 #ats-scan { scroll-margin-top: 5rem; }   /* the sticky header does not hide the title after the scroll */
 @media (prefers-reduced-motion: reduce) { .prep-tool, .prep-arrow { transition: none; } .prep-tool:hover .prep-arrow { transform: none; } }
+
+/* "Continuer avec Google" (components/GoogleButton.jsx) */
+.google-login { display: flex; flex-direction: column; align-items: center; gap: .75rem; margin-top: 1.25rem; }
+.google-login .alert { align-self: stretch; margin: 0; }
+.google-or { margin: 0; font-size: .875rem; }

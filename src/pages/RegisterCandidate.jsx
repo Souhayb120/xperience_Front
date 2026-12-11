@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import Field from '../components/Field'
 import AuthLayout from '../components/AuthLayout'
+import GoogleButton from '../components/GoogleButton'
 
 const EMPTY = { fullName: '', email: '', phoneNumber: '', password: '', schoolCode: '' }
 
@@ -67,6 +68,8 @@ export default function RegisterCandidate() {
             {sending ? 'Création…' : 'Créer mon compte'}
           </button>
         </form>
+
+        <GoogleButton />
 
         <p className="muted" style={{ marginTop: '1.25rem', marginBottom: 0 }}>
           Déjà inscrit ? <Link to="/connexion">Se connecter</Link>.

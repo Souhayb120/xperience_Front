@@ -42,14 +42,20 @@ export function AuthProvider({ children }) {
     await signIn(token)
   }, [signIn])
 
+  // credential = the ID token given by the Google button
+  const loginWithGoogle = useCallback(async (credential) => {
+    const { token } = await api('/auth/google', { method: 'POST', body: { credential } })
+    await signIn(token)
+  }, [signIn])
+
   const logout = useCallback(() => {
     tokenStore.clear()
     setUser(null)
   }, [])
 
   const value = useMemo(
-    () => ({ user, loading, login, registerCandidate, logout, reload: loadMe }),
-    [user, loading, login, registerCandidate, logout, loadMe],
+    () => ({ user, loading, login, registerCandidate, loginWithGoogle, logout, reload: loadMe }),
+    [user, loading, login, registerCandidate, loginWithGoogle, logout, loadMe],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

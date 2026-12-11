@@ -44,7 +44,7 @@ export default function Profile() {
     try {
       const body = {
         fullName: form.fullName,
-        phoneNumber: form.phoneNumber,
+        phoneNumber: form.phoneNumber || undefined,   // empty (Google account, no phone yet) = unchanged
         city: form.city,
         yearsExperience: form.yearsExperience === '' ? null : Number(form.yearsExperience),
       }

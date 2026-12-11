@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import Field from '../components/Field'
 import AuthLayout from '../components/AuthLayout'
+import GoogleButton from '../components/GoogleButton'
 
 // one test account per role (backend: DEMO_ACCOUNTS_ENABLED=true). Shown in dev (npm run dev), and online only
 // when VITE_DEMO_ACCOUNTS=true (Vercel setting): these passwords are public, anyone can use them.
@@ -60,6 +61,8 @@ export default function Login() {
             {sending ? 'Connexion…' : 'Se connecter'}
           </button>
         </form>
+
+        <GoogleButton />
 
         {SHOW_DEMO_ACCOUNTS && (
           <section className="demo-accounts" aria-labelledby="demo-title">

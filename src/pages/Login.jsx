@@ -6,7 +6,9 @@ import AuthLayout from '../components/AuthLayout'
 
 // one test account per role (backend: DEMO_ACCOUNTS_ENABLED=true). Shown in dev (npm run dev), and online only
 // when VITE_DEMO_ACCOUNTS=true (Vercel setting): these passwords are public, anyone can use them.
-const SHOW_DEMO_ACCOUNTS = import.meta.env.DEV || import.meta.env.VITE_DEMO_ACCOUNTS === 'true'
+// shortcut: hidden for now (user's choice 2026-12-11); to bring them back, restore:
+// import.meta.env.DEV || import.meta.env.VITE_DEMO_ACCOUNTS === 'true'
+const SHOW_DEMO_ACCOUNTS = false
 const DEMO_PASSWORD = 'demo1234'
 const DEMO_ACCOUNTS = [
   { role: 'Candidat', email: 'candidat@demo.ma', hint: 'CV, profil, mes offres' },

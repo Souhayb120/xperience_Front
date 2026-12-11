@@ -1,8 +1,19 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api/client'
 import Field from '../components/Field'
+import ConfirmDialog from '../components/ConfirmDialog'
 
 // The ADMIN pages: users, schools, offers, career sites. Each list loads a page of 20 from the API.
+
+// "Are you sure?" before a delete: ask({ title, text, yesLabel, action }) opens the dialog, Oui runs action
+function useConfirm() {
+  const [question, ask] = useState(null)
+  const dialog = question && (
+    <ConfirmDialog title={question.title} text={question.text} yesLabel={question.yesLabel}
+                   onYes={() => { ask(null); void question.action() }} onNo={() => ask(null)} />
+  )
+  return [dialog, ask]
+}
 
 function usePagedList(path) {
   const [page, setPage] = useState(0)
@@ -37,13 +48,18 @@ const formatDate = (iso) => (iso ? new Date(iso).toLocaleDateString('fr-MA') : '
 export function AdminUsers() {
   const { result, error, setError, page, setPage, reload } = usePagedList('/admin/users')
 
-  async function remove(user) {
-    if (!window.confirm(`Supprimer le compte de ${user.fullName} ?`)) return
-    try { await api(`/admin/users/${user.id}`, { method: 'DELETE' }); reload() } catch (e) { setError(e.message) }
-  }
+  const [dialog, ask] = useConfirm()
+
+  const remove = (user) => ask({
+    title: `Supprimer le compte de ${user.fullName} ?`, text: 'Son profil et son CV seront supprimés.', yesLabel: 'Oui, supprimer',
+    action: async () => {
+      try { await api(`/admin/users/${user.id}`, { method: 'DELETE' }); reload() } catch (e) { setError(e.message) }
+    },
+  })
 
   return (
     <div className="wrap page">
+      {dialog}
       <div className="page-head">
         <h1>Utilisateurs</h1>
         <span className="muted">{result ? `${result.page.totalElements} compte(s)` : ''}</span>
@@ -97,18 +113,27 @@ export function AdminSchools() {
     } catch (e) { setErrors(e.fields ?? {}); setError(e.message) }
   }
 
-  async function newCode(school) {
-    if (!window.confirm(`Créer un nouveau code pour ${school.name} ? L'ancien ne marchera plus.`)) return
-    try { await api(`/admin/schools/${school.id}/new-code`, { method: 'POST' }); reload() } catch (e) { setError(e.message) }
-  }
+  const [dialog, ask] = useConfirm()
 
-  async function remove(school) {
-    if (!window.confirm(`Supprimer l'école ${school.name} et son compte ? Ses étudiants restent inscrits.`)) return
-    try { await api(`/admin/schools/${school.id}`, { method: 'DELETE' }); reload() } catch (e) { setError(e.message) }
-  }
+  const newCode = (school) => ask({
+    title: `Nouveau code pour ${school.name} ?`, text: "L'ancien code ne marchera plus. Les étudiants déjà liés restent liés.",
+    yesLabel: 'Oui, nouveau code',
+    action: async () => {
+      try { await api(`/admin/schools/${school.id}/new-code`, { method: 'POST' }); reload() } catch (e) { setError(e.message) }
+    },
+  })
+
+  const remove = (school) => ask({
+    title: `Supprimer l'école ${school.name} ?`, text: 'Son compte est supprimé aussi. Ses étudiants restent inscrits.',
+    yesLabel: 'Oui, supprimer',
+    action: async () => {
+      try { await api(`/admin/schools/${school.id}`, { method: 'DELETE' }); reload() } catch (e) { setError(e.message) }
+    },
+  })
 
   return (
     <div className="wrap page">
+      {dialog}
       <div className="page-head">
         <h1>Écoles</h1>
         <button className="btn btn-primary" onClick={() => setShowForm(!showForm)}>
@@ -197,13 +222,18 @@ export function AdminJobs() {
   const setFilter = (e) => setFilters({ ...filters, [e.target.name]: e.target.value })
   const reset = () => { setSearch(''); setFilters({ q: '', city: '', category: '', source: '', sort: 'date-desc' }) }
 
-  async function remove(job) {
-    if (!window.confirm(`Supprimer l'offre « ${job.title} » ?`)) return
-    try { await api(`/admin/jobs/${job.id}`, { method: 'DELETE' }); reload() } catch (e) { setError(e.message) }
-  }
+  const [dialog, ask] = useConfirm()
+
+  const remove = (job) => ask({
+    title: 'Supprimer cette offre ?', text: `« ${job.title} » ne sera plus montrée aux candidats.`, yesLabel: 'Oui, supprimer',
+    action: async () => {
+      try { await api(`/admin/jobs/${job.id}`, { method: 'DELETE' }); reload() } catch (e) { setError(e.message) }
+    },
+  })
 
   return (
     <div className="wrap page">
+      {dialog}
       <div className="page-head">
         <h1>Offres</h1>
         <span className="muted">{result ? `${result.page.totalElements} offre(s)` : ''}</span>
@@ -372,10 +402,14 @@ export function AdminCareerSites() {
     } catch (e) { setError(e.message) }
   }
 
-  async function remove(site) {
-    if (!window.confirm(`Ne plus lire le site de ${site.companyName} ? Les offres déjà importées restent.`)) return
-    try { await api(`/admin/career-sources/${site.id}`, { method: 'DELETE' }); load() } catch (e) { setError(e.message) }
-  }
+  const [dialog, ask] = useConfirm()
+
+  const remove = (site) => ask({
+    title: `Ne plus lire le site de ${site.companyName} ?`, text: 'Les offres déjà importées restent.', yesLabel: 'Oui, supprimer',
+    action: async () => {
+      try { await api(`/admin/career-sources/${site.id}`, { method: 'DELETE' }); load() } catch (e) { setError(e.message) }
+    },
+  })
 
   async function run(site) {
     setRunning(site.id); setMessage(''); setError('')
@@ -388,6 +422,7 @@ export function AdminCareerSites() {
 
   return (
     <div className="wrap page">
+      {dialog}
       <div className="page-head">
         <div>
           <h1>Sites carrières</h1>

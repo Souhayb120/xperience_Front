@@ -13,7 +13,7 @@ export default function AuthLayout({ title, intro, children }) {
           <div>
             <p className="auth-visual-title">Votre CV rencontre les bonnes offres.</p>
             <p className="auth-visual-text">
-              Xperience lit vos compétences et classe les offres RH, finance et juridique qui vous correspondent.
+              Xperience lit vos compétences et classe les offres de tous les métiers selon votre CV.
             </p>
           </div>
           <MatchAnimation />

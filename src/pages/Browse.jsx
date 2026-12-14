@@ -1,6 +1,6 @@
 import { CountChips, FunctionGrid, useJobCounts } from '../components/Browse'
 
-// /metiers: browse the offers by function, city, contract and sector, each with its number of offers
+// /metiers: browse the offers by function, city and contract, each with its number of offers
 export default function Browse() {
   const { counts, error } = useJobCounts()
 
@@ -29,16 +29,10 @@ export default function Browse() {
               <h2 id="browse-cities">Emploi par ville</h2>
               <CountChips items={counts?.cities} urlKey="ville" />
             </section>
-            <div>
-              <section className="browse-section" aria-labelledby="browse-contracts">
-                <h2 id="browse-contracts">Par type de contrat</h2>
-                <CountChips items={counts?.contracts} urlKey="contrat" />
-              </section>
-              <section className="browse-section" aria-labelledby="browse-sectors">
-                <h2 id="browse-sectors">Secteur public ou privé</h2>
-                <CountChips items={counts?.sectors} urlKey="secteur" />
-              </section>
-            </div>
+            <section className="browse-section" aria-labelledby="browse-contracts">
+              <h2 id="browse-contracts">Par type de contrat</h2>
+              <CountChips items={counts?.contracts} urlKey="contrat" />
+            </section>
           </div>
         </>
       )}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { FileText, FileUp } from 'lucide-react'
+import { FileText, FileUp, Trash2 } from 'lucide-react'
 import { api } from '../api/client'
-import { ActiveFilters, FilterPanel, OfferList, OffersHeader, Pagination, useOfferQuery, useOffers } from '../components/Offers'
+import { ActiveFilters, FilterPanel, OfferList, OfferSearch, Pagination, useOfferQuery, useOffers } from '../components/Offers'
 import { PageSkeleton } from '../components/Skeleton'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { markMatchesSeen } from '../components/NotificationBell'
@@ -9,6 +9,8 @@ import { markMatchesSeen } from '../components/NotificationBell'
 const PAGE_SIZE = 15
 const MAX_RESUME_BYTES = 5 * 1024 * 1024
 const SHOWN_KEY = 'xperience.matchesShown'   // this tab already asked for its offers: no need to click again
+
+const AI_NOTE = "Pour comparer le sens de votre CV et des offres, son texte est analysé par l'IA Gemini de Google."
 
 // "Mes offres": first the candidate's CV, then a button shows the offers that match it (best score first)
 export default function Matches() {
@@ -45,14 +47,16 @@ export default function Matches() {
       <div className="page-head">
         <div>
           <h1>Mes offres</h1>
-          <p className="muted" style={{ margin: 0 }}>
-            Xperience lit votre CV, trouve vos compétences et vous montre les offres qui y correspondent.
-            Pour comparer le sens de votre CV et des offres, son texte est analysé par l'IA Gemini de Google.
-          </p>
+          {/* once the offers are shown they come first: the AI note is then under the list */}
+          {!(shown && canMatch) && (
+            <p className="muted" style={{ margin: 0 }}>
+              Xperience lit votre CV, trouve vos compétences et vous montre les offres qui y correspondent. {AI_NOTE}
+            </p>
+          )}
         </div>
       </div>
 
-      <ResumeCard profile={profile} onUploaded={resumeUploaded} />
+      <ResumeCard profile={profile} onUploaded={resumeUploaded} skillsOpen={!shown} />
 
       {!shown && (
         <div className="resume-cta">
@@ -69,7 +73,7 @@ export default function Matches() {
 }
 
 // the CV: its name and the skills found in it, or a drop area when there is none yet (PDF, 5 MB max)
-function ResumeCard({ profile, onUploaded }) {
+function ResumeCard({ profile, onUploaded, skillsOpen }) {
   const [uploading, setUploading] = useState(false)
   const [message, setMessage] = useState(null)
   const [dragging, setDragging] = useState(false)
@@ -118,8 +122,8 @@ function ResumeCard({ profile, onUploaded }) {
   }
 
   const picker = (
-    <label className={`btn ${profile.hasResume ? 'btn-ghost' : 'btn-primary'}`} style={{ cursor: uploading ? 'wait' : 'pointer' }}>
-      {uploading ? 'Lecture du CV…' : profile.hasResume ? 'Remplacer mon CV' : 'Choisir mon CV (PDF)'}
+    <label className={`btn ${profile.hasResume ? 'btn-ghost btn-sm' : 'btn-primary'}`} style={{ cursor: uploading ? 'wait' : 'pointer' }}>
+      {uploading ? 'Lecture du CV…' : profile.hasResume ? 'Remplacer' : 'Choisir mon CV (PDF)'}
       <input type="file" accept="application/pdf,.pdf" disabled={uploading} className="visually-hidden"
              onChange={(e) => { void upload(e.target.files[0]); e.target.value = '' }} />
     </label>
@@ -131,14 +135,15 @@ function ResumeCard({ profile, onUploaded }) {
              onDragLeave={() => setDragging(false)} onDrop={drop}>
       {profile.hasResume ? (
         <div className="resume-file">
-          <FileText size={32} aria-hidden="true" />
+          <FileText size={24} aria-hidden="true" />
           <div className="resume-file-name">
             <h2 id="cv-title">Mon CV</h2>
             <p className="muted">{profile.resumeFileName}</p>
           </div>
           {picker}
-          <button type="button" className="btn btn-ghost" onClick={() => setConfirming(true)} disabled={uploading}>
-            Supprimer mon CV
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirming(true)} disabled={uploading}
+                  aria-label="Supprimer mon CV" title="Supprimer mon CV">
+            <Trash2 size={18} aria-hidden="true" />
           </button>
         </div>
       ) : (
@@ -151,10 +156,10 @@ function ResumeCard({ profile, onUploaded }) {
       )}
 
       {profile.skills.length > 0 && (
-        <p className="match-skills">
-          Compétences trouvées : {profile.skills.slice(0, 10).map((s) => <span key={s} className="chip chip-brand">{s}</span>)}
-          {profile.skills.length > 10 && <span>+ {profile.skills.length - 10}</span>}
-        </p>
+        <details className="resume-skills" open={skillsOpen}>
+          <summary>{profile.skills.length} compétence{profile.skills.length > 1 ? 's' : ''} dans votre CV</summary>
+          <p className="match-skills">{profile.skills.map((s) => <span key={s} className="chip chip-brand">{s}</span>)}</p>
+        </details>
       )}
 
       {message && (
@@ -182,13 +187,7 @@ function MatchResults() {
 
   return (
     <section className="matches-results" aria-label="Offres pour mon CV">
-      <OffersHeader
-        level="h2"
-        title="Les offres pour votre CV"
-        text="Classées selon vos compétences et votre ville. Le score est indicatif, pas une garantie de recrutement."
-        q={query.q}
-        onSearch={(q) => query.update({ q })}
-      />
+      <OfferSearch q={query.q} onSearch={(q) => query.update({ q })} />
 
       <div className="offers-layout">
         <FilterPanel counts={counts} values={query.values} onChange={query.update} />
@@ -210,6 +209,9 @@ function MatchResults() {
             empty={<p>Aucune offre ne correspond encore à 50 % ou plus à votre CV. Essayez un CV plus détaillé, ou revenez demain : de nouvelles offres arrivent chaque jour.</p>}
           />
           <Pagination page={query.page} totalPages={result?.page.totalPages} onPage={query.goTo} />
+          <p className="muted matches-note">
+            Le score compare vos compétences et votre ville à chaque offre. Il est indicatif, pas une garantie de recrutement. {AI_NOTE}
+          </p>
         </div>
       </div>
     </section>

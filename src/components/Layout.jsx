@@ -16,6 +16,12 @@ export default function Layout() {
   // the logged-in pages get the sidebar
   const inApp = Boolean(user) && APP_PAGES.some((page) => location.pathname.startsWith(page))
 
+  // the browser tab says which page it is (an offer page then puts its own title)
+  useEffect(() => {
+    const title = location.pathname.startsWith('/entretien/') ? "Simulation d'entretien" : PAGE_TITLES[location.pathname]
+    document.title = title ? `${title} | Xperience` : HOME_TITLE
+  }, [location.pathname])
+
   const headerRef = useRef(null)
   const toggleRef = useRef(null)
 
@@ -60,7 +66,7 @@ export default function Layout() {
       <a className="skip-link" href="#contenu">Aller au contenu</a>
       <TopLoader />
 
-      <header ref={headerRef} className={`site-header${menuOpen ? ' menu-open' : ''}`}>
+      <header ref={headerRef} className={`site-header${menuOpen ? ' menu-open' : ''}${inApp ? ' in-app' : ''}`}>
         <div className="wrap">
           <Link to={user ? '/espace' : '/'} className="logo" aria-label={user ? 'Xperience, mon espace' : 'Xperience, accueil'}>
             <Logo />
@@ -163,6 +169,14 @@ function TopLoader() {
   const [loading, setLoading] = useState(false)
   useEffect(() => onLoading(setLoading), [])
   return <div className="top-loader" data-active={loading} aria-hidden="true" />
+}
+
+const HOME_TITLE = document.title   // the one of index.html
+const PAGE_TITLES = {
+  '/offres': "Offres d'emploi", '/stages': 'Stages', '/metiers': 'Métiers', '/mes-offres': 'Mes offres',
+  '/espace': 'Mon espace', '/profil': 'Mon profil', '/connexion': 'Se connecter', '/inscription': 'Créer mon compte',
+  '/admin/utilisateurs': 'Utilisateurs', '/admin/ecoles': 'Écoles', '/admin/offres': 'Gestion des offres',
+  '/admin/sites-carrieres': 'Sites carrières',
 }
 
 const APP_PAGES = ['/espace', '/profil', '/mes-offres', '/offres', '/stages', '/metiers', '/admin']

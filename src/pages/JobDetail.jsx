@@ -24,6 +24,8 @@ export default function JobDetail() {
     api(`/jobs/${id}`).then(setJob).catch((e) => setError(e.status === 404 ? "Cette offre n'existe plus." : e.message))
   }, [id])
 
+  useEffect(() => { if (job) document.title = `${job.title} | Xperience` }, [job])
+
   const applyHref = job && (job.url || (job.applyEmail ? `mailto:${job.applyEmail}` : null))
 
   return (
@@ -50,6 +52,17 @@ export default function JobDetail() {
             {job.category && <span className="chip">{job.category}</span>}
             {job.postedAt && <time dateTime={job.postedAt}>Publiée le {new Date(job.postedAt).toLocaleDateString('fr-MA', { day: 'numeric', month: 'long', year: 'numeric' })}</time>}
           </p>
+
+          {/* opened from "Mes offres", "Mon espace" or the bell: the score shown there */}
+          {state?.score != null && (
+            <p className="offer-match">
+              <span className="score-badge">{state.score} %</span>
+              <span>
+                de correspondance avec votre CV
+                {state.matchingSkills?.length > 0 && <span className="muted">, en commun : {state.matchingSkills.join(', ')}</span>}
+              </span>
+            </p>
+          )}
 
           {/* some sources leave 3-5 empty lines between paragraphs: one is enough */}
           {job.summary && <p className="offer-summary">{job.summary.replace(/\n\s*\n\s*(\n\s*)+/g, '\n\n')}</p>}

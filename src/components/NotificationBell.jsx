@@ -83,8 +83,8 @@ export default function NotificationBell() {
                   ? 'Une nouvelle offre correspond à votre CV et vous ne l\'avez pas encore vue.'
                   : `${news.count} nouvelles offres correspondent à votre CV et vous ne les avez pas encore vues.`}
               </p>
-              {news.offers.map(({ job, score }) => (
-                <Link key={job.id} to={`/offres/${job.id}`} className="mini-offer" onClick={() => setOpen(false)}>
+              {news.offers.map(({ job, score, matchingSkills }) => (
+                <Link key={job.id} to={`/offres/${job.id}`} state={{ back: '/mes-offres', score, matchingSkills }} className="mini-offer" onClick={() => setOpen(false)}>
                   <strong>{job.title}</strong>
                   <small>{[job.company, job.city].filter(Boolean).join(', ')}</small>
                   <span className="score">{score} %</span>

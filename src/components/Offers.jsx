@@ -13,10 +13,7 @@ export const FILTERS = [
   { key: 'ville', api: 'city', group: 'cities', label: 'Ville', all: 'Toutes les villes' },
   { key: 'fonction', api: 'category', group: 'categories', label: 'Fonction', all: 'Toutes les fonctions' },
   { key: 'contrat', api: 'contract', group: 'contracts', label: 'Contrat', all: 'Tous les contrats' },
-  { key: 'secteur', api: 'sector', group: 'sectors', label: 'Secteur', all: 'Tous les secteurs' },
 ]
-const SECTOR_NAMES = { public: 'Secteur public', prive: 'Secteur privé' }
-export const nameOf = (filter, value) => (filter.key === 'secteur' ? SECTOR_NAMES[value] ?? value : value)
 
 export function useOfferQuery() {
   const [params, setParams] = useSearchParams()
@@ -49,29 +46,34 @@ export function useOfferQuery() {
   return { q, page, values, hasFilters, backendQuery: backend.toString(), update, goTo, clear: () => setParams({}) }
 }
 
-// level: the title's heading (h1 on its own page, h2 when the page already has a title)
-export function OffersHeader({ title, text, q, onSearch, level: Heading = 'h1' }) {
+export function OffersHeader({ title, text, q, onSearch }) {
+  return (
+    <section className="offers-hero">
+      <h1>{title}</h1>
+      <p>{text}</p>
+      <OfferSearch q={q} onSearch={onSearch} />
+    </section>
+  )
+}
+
+export function OfferSearch({ q, onSearch }) {
   function submit(event) {
     event.preventDefault()
     onSearch(new FormData(event.currentTarget).get('q').trim())
   }
 
   return (
-    <section className="offers-hero">
-      <Heading>{title}</Heading>
-      <p>{text}</p>
-      {/* key={q}: the box shows the URL's search again after "Effacer les filtres" or the back button */}
-      <form className="offers-search" role="search" onSubmit={submit} key={q}>
-        <Search size={18} aria-hidden="true" />
-        <label htmlFor="offers-q" className="visually-hidden">Rechercher une offre</label>
-        <input id="offers-q" name="q" type="search" defaultValue={q} placeholder="Poste, entreprise, mot-clé" />
-        {/* on phones only the icon shows (more room for the text); the name stays "Rechercher" */}
-        <button className="btn btn-primary offers-search-btn" type="submit" aria-label="Rechercher">
-          <Search size={18} aria-hidden="true" className="offers-search-btn-icon" />
-          <span className="offers-search-btn-label">Rechercher</span>
-        </button>
-      </form>
-    </section>
+    // key={q}: the box shows the URL's search again after "Effacer les filtres" or the back button
+    <form className="offers-search" role="search" onSubmit={submit} key={q}>
+      <Search size={18} aria-hidden="true" />
+      <label htmlFor="offers-q" className="visually-hidden">Rechercher une offre</label>
+      <input id="offers-q" name="q" type="search" defaultValue={q} placeholder="Poste, entreprise, mot-clé" />
+      {/* on phones only the icon shows (more room for the text); the name stays "Rechercher" */}
+      <button className="btn btn-primary offers-search-btn" type="submit" aria-label="Rechercher">
+        <Search size={18} aria-hidden="true" className="offers-search-btn-icon" />
+        <span className="offers-search-btn-label">Rechercher</span>
+      </button>
+    </form>
   )
 }
 
@@ -95,7 +97,7 @@ export function FilterPanel({ counts, values, onChange, hide = '' }) {
               >
                 <option value="">{f.all}</option>
                 {optionsOf(counts?.[f.group], values[f.key]).map(({ label, count }) => (
-                  <option key={label} value={label}>{nameOf(f, label)} ({count})</option>
+                  <option key={label} value={label}>{label} ({count})</option>
                 ))}
               </select>
             </div>
@@ -113,7 +115,7 @@ function optionsOf(list = [], selected) {
 export function ActiveFilters({ total, q, values, onChange, onClear }) {
   const active = [
     ...(q ? [{ key: 'q', text: `« ${q} »` }] : []),
-    ...FILTERS.filter((f) => values[f.key]).map((f) => ({ key: f.key, text: nameOf(f, values[f.key]) })),
+    ...FILTERS.filter((f) => values[f.key]).map((f) => ({ key: f.key, text: values[f.key] })),
   ]
 
   return (
@@ -219,7 +221,9 @@ export function OfferTable({ offers, label, back, linked = true }) {
           </tr>
         </thead>
         <tbody>
-          {offers.map(({ job, score, matchingSkills = [], atsGrade }) => (
+          {offers.map(({ job, score, matchingSkills = [], atsGrade }) => {
+            const state = { back, score, matchingSkills }   // the offer page shows the score again
+            return (
             <tr key={job.id} className={linked ? 'is-linked' : undefined}>
               {scored && (
                 <td className="cell-score">
@@ -230,7 +234,7 @@ export function OfferTable({ offers, label, back, linked = true }) {
               <td className="cell-offer">
                 {/* the link covers the whole row */}
                 {linked
-                  ? <Link to={`/offres/${job.id}`} state={{ back }} className="offer-title">{job.title}</Link>
+                  ? <Link to={`/offres/${job.id}`} state={state} className="offer-title">{job.title}</Link>
                   : <span className="offer-title">{job.title}</span>}
                 {job.company && <span className="offer-company">{job.company}</span>}
                 {matchingSkills.length > 0 && (
@@ -245,16 +249,17 @@ export function OfferTable({ offers, label, back, linked = true }) {
                 <td className="cell-ats">
                   {/* the grade of the ATS test already made with this CV, or a link that starts one */}
                   {atsGrade ? (
-                    <Link to={`/offres/${job.id}`} state={{ back }} className={`offer-ats offer-ats-done ats-grade-${atsGrade}`}
+                    <Link to={`/offres/${job.id}`} state={state} className={`offer-ats offer-ats-done ats-grade-${atsGrade}`}
                           aria-label={`ATS : ${atsGrade}, voir le test de votre CV pour ${job.title}`}>ATS : {atsGrade}</Link>
                   ) : (
-                    <Link to={`/offres/${job.id}?ats=1`} state={{ back }} className="offer-ats"
+                    <Link to={`/offres/${job.id}?ats=1`} state={state} className="offer-ats"
                           aria-label={`Test ATS de votre CV pour ${job.title}`}>Test ATS</Link>
                   )}
                 </td>
               )}
             </tr>
-          ))}
+            )
+          })}
         </tbody>
       </table>
     </div>

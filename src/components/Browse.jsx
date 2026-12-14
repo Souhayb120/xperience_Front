@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
-import { FILTERS, nameOf } from './Offers'
 
 // "Parcourir": functions, cities and contracts with their number of offers.
-// Each item opens the offers page already filtered (same URL keys as /offres: ville, fonction, contrat, secteur).
+// Each item opens the offers page already filtered (same URL keys as /offres: ville, fonction, contrat).
 
 const linkTo = (urlKey, value) => `/offres?${new URLSearchParams({ [urlKey]: value })}`
 
@@ -42,9 +41,8 @@ export function FunctionGrid({ items }) {
   )
 }
 
-// a wrap of links "Casablanca 202"; urlKey = ville, contrat or secteur
+// a wrap of links "Casablanca 202"; urlKey = ville or contrat
 export function CountChips({ items, urlKey }) {
-  const filter = FILTERS.find((f) => f.key === urlKey)
   if (!items) {
     return (
       <div className="count-chips" aria-busy="true" aria-label="Chargement">
@@ -57,7 +55,7 @@ export function CountChips({ items, urlKey }) {
       {items.map(({ label, count }) => (
         <li key={label}>
           <Link to={linkTo(urlKey, label)} className="count-chip">
-            {nameOf(filter, label)} <span>{count}</span>
+            {label} <span>{count}</span>
           </Link>
         </li>
       ))}

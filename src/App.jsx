@@ -1,18 +1,25 @@
+import { lazy } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
 import RequireAuth from './components/RequireAuth'
 import Landing from './pages/Landing'
-import Jobs from './pages/Jobs'
-import JobDetail from './pages/JobDetail'
-import Browse from './pages/Browse'
-import Login from './pages/Login'
-import RegisterCandidate from './pages/RegisterCandidate'
-import Dashboard from './pages/Dashboard'
-import Profile from './pages/Profile'
-import Matches from './pages/Matches'
-import Interview from './pages/Interview'
 import NotFound from './pages/NotFound'
-import { AdminCareerSites, AdminJobs, AdminSchools, AdminUsers } from './pages/AdminPages'
+
+// each page is its own file, downloaded when it is opened (Layout shows a skeleton meanwhile); the home page comes at once
+const Jobs = lazy(() => import('./pages/Jobs'))
+const JobDetail = lazy(() => import('./pages/JobDetail'))
+const Browse = lazy(() => import('./pages/Browse'))
+const Login = lazy(() => import('./pages/Login'))
+const RegisterCandidate = lazy(() => import('./pages/RegisterCandidate'))
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const Profile = lazy(() => import('./pages/Profile'))
+const Matches = lazy(() => import('./pages/Matches'))
+const Interview = lazy(() => import('./pages/Interview'))
+const admin = (name) => lazy(() => import('./pages/AdminPages').then((m) => ({ default: m[name] })))
+const AdminUsers = admin('AdminUsers')
+const AdminSchools = admin('AdminSchools')
+const AdminJobs = admin('AdminJobs')
+const AdminCareerSites = admin('AdminCareerSites')
 
 // every page, in one place (French URLs: the site is in French)
 export default function App() {

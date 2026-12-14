@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { BriefcaseBusiness, Globe, GraduationCap, House, List, LogOut, Star, User } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { onLoading } from '../api/client'
 import NotificationBell from './NotificationBell'
+import PageErrorBoundary from './PageErrorBoundary'
+import { PageSkeleton } from './Skeleton'
 
 // header + page + footer, shared by every page
 export default function Layout() {
@@ -60,6 +62,9 @@ export default function Layout() {
     logout()
     window.location.assign('/')
   }
+
+  // the skeleton shows while the page's file loads
+  const page = <PageErrorBoundary><Suspense fallback={<PageSkeleton />}><Outlet /></Suspense></PageErrorBoundary>
 
   return (
     <>
@@ -122,10 +127,10 @@ export default function Layout() {
         {inApp ? (
           <div className="app-shell">
             <Sidebar user={user} onLogout={handleLogout} />
-            <div className="app-main"><div key={location.pathname} className="page-enter"><Outlet /></div></div>
+            <div className="app-main"><div key={location.pathname} className="page-enter">{page}</div></div>
           </div>
         ) : (
-          <div key={location.pathname} className="page-enter"><Outlet /></div>
+          <div key={location.pathname} className="page-enter">{page}</div>
         )}
       </main>
 

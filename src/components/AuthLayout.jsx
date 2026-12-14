@@ -5,9 +5,9 @@ export default function AuthLayout({ title, intro, children }) {
   return (
     <div className="auth-split">
       <aside className="auth-visual">
-        {/* Photo: Cedric Fauntleroy on Pexels (free licence) */}
+        {/* lazy: phones hide this panel, so they never download it. Photo: Cedric Fauntleroy on Pexels (free licence) */}
         <div className="auth-photo-wrap">
-          <img className="auth-photo" src="/images/login.jpg" alt="" width="1200" height="1800" />
+          <img className="auth-photo" loading="lazy" src="/images/login.webp" alt="" width="1200" height="1800" />
         </div>
         <div className="auth-visual-inner">
           <div>

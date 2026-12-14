@@ -1,10 +1,14 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
-import BarChartCard, { DonutChartCard } from '../components/BarChartCard'
 import { OfferTable } from '../components/Offers'
-import { SkeletonGrid, SkeletonLines } from '../components/Skeleton'
+import { SkeletonCard, SkeletonGrid, SkeletonLines } from '../components/Skeleton'
+
+// the chart library is heavy: the numbers and tables show first, the charts follow
+const BarChartCard = lazy(() => import('../components/BarChartCard'))
+const DonutChartCard = lazy(() => import('../components/BarChartCard').then((m) => ({ default: m.DonutChartCard })))
+const chartSkeleton = <SkeletonCard lines={10} />
 
 // "Mon espace": one home per role
 export default function Dashboard() {
@@ -116,12 +120,12 @@ function CandidateStats({ profile }) {
                     text="Le score est indicatif, pas une garantie de recrutement." />
 
       <div className="grid-2" style={{ alignItems: 'start', gap: '1.5rem' }}>
-        <BarChartCard title="Vos offres par score" data={stats.scoreBands} />
-        <DonutChartCard title="Vos offres par fonction" data={stats.byCategory} />
+        <Suspense fallback={chartSkeleton}><BarChartCard title="Vos offres par score" data={stats.scoreBands} /></Suspense>
+        <Suspense fallback={chartSkeleton}><DonutChartCard title="Vos offres par fonction" data={stats.byCategory} /></Suspense>
       </div>
 
       <div className="grid-2" style={{ alignItems: 'start', gap: '1.5rem' }}>
-        <BarChartCard title="Vos offres par ville" data={stats.byCity} />
+        <Suspense fallback={chartSkeleton}><BarChartCard title="Vos offres par ville" data={stats.byCity} /></Suspense>
         <ProfileCard profile={profile} />
       </div>
     </div>
@@ -327,8 +331,8 @@ function AdminStats() {
   return (
     <>
       <div className="grid-2" style={{ alignItems: 'start', gap: '1.5rem' }}>
-        <BarChartCard title="Offres par ville" data={stats.offersByCity} />
-        <DonutChartCard title="Offres par fonction" data={stats.offersByCategory} />
+        <Suspense fallback={chartSkeleton}><BarChartCard title="Offres par ville" data={stats.offersByCity} /></Suspense>
+        <Suspense fallback={chartSkeleton}><DonutChartCard title="Offres par fonction" data={stats.offersByCategory} /></Suspense>
       </div>
 
       <section className="stack" aria-labelledby="latest-title">

@@ -29,7 +29,7 @@ export default function Landing() {
 
           <div className="hero-visual">
             <div className="photo photo-tall">
-              <img src="/images/hero-candidate.jpg" alt="Jeune professionnelle souriante, ordinateur portable à la main" width="1200" height="1798" fetchPriority="high" />
+              <img src="/images/hero-candidate.webp" alt="Jeune professionnelle souriante, ordinateur portable à la main" width="1200" height="1798" fetchPriority="high" />
             </div>
             <div className="app-frame hero-float" aria-label="Aperçu de « Mes offres » dans Xperience">
               <div className="app-frame-bar">
@@ -59,7 +59,7 @@ export default function Landing() {
       <section className="screen" aria-labelledby="candidats-title">
         <div className="wrap grid-2">
           <div className="photo photo-wide">
-            <img src="/images/candidates.jpg" alt="Un groupe de jeunes regarde des offres sur un ordinateur portable" width="1200" height="900" loading="lazy" />
+            <img src="/images/candidates.webp" alt="Un groupe de jeunes regarde des offres sur un ordinateur portable" width="1200" height="900" loading="lazy" />
           </div>
           <div>
             <h2 id="candidats-title">Votre CV d'abord, les offres ensuite</h2>
@@ -96,7 +96,7 @@ export default function Landing() {
             <p className="muted">Les comptes écoles sont ouverts par l'équipe Xperience.</p>
           </div>
           <div className="photo photo-wide">
-            <img src="/images/schools.jpg" alt="Des étudiants travaillent ensemble dans une bibliothèque" width="1200" height="800" loading="lazy" />
+            <img src="/images/schools.webp" alt="Des étudiants travaillent ensemble dans une bibliothèque" width="1200" height="800" loading="lazy" />
             <div className="card photo-card">
               <p className="muted" style={{ margin: 0 }}>Code de votre école</p>
               <p className="big-code" style={{ margin: '0.25rem 0 0', fontSize: '1.9rem' }}>K7M2QX9P</p>

@@ -20,6 +20,17 @@ export function SkeletonCard({ lines = 3, logo = false }) {
   )
 }
 
+// the rows of a table, inside its card
+export function TableSkeleton({ rows = 5 }) {
+  return (
+    <div aria-hidden="true">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="skel-row"><SkeletonLines count={2} /><span className="skel" /><span className="skel" /></div>
+      ))}
+    </div>
+  )
+}
+
 // cards in the dashboard grid, inside a page that already has its title
 export function SkeletonGrid({ cards = 2, lines = 3 }) {
   return (

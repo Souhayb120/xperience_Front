@@ -185,7 +185,6 @@ a.card:hover, .card-link:hover { border-color: var(--brand); }
 .chip-brand { background: var(--brand-soft); color: var(--brand); }
 .chip-warn { background: var(--accent-soft); color: var(--brand); border: 1px solid rgb(164 194 62 / 0.45); }
 .chip-danger { background: var(--danger-soft); color: var(--danger); }
-.job-list { display: grid; gap: 0.9rem; }
 .job-card { display: grid; gap: 0.6rem; }
 .job-card h3 { margin: 0; }
 .job-meta { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; color: var(--muted); font-size: var(--fs-sm); }
@@ -362,42 +361,69 @@ a.card:hover, .card-link:hover { border-color: var(--brand); }
 @media (max-width: 560px) { .offers-search-btn-icon { display: block; } }
 .offers-hero .btn-primary { background: var(--accent); color: var(--accent-ink); }
 .offers-hero .btn-primary:hover { background: color-mix(in srgb, var(--accent) 85%, #fff); }
-.offers-layout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; grid-template-areas: "results filters"; gap: 1.5rem; align-items: start; }
-.offers-results { grid-area: results; min-width: 0; }
-.filter-panel { grid-area: filters; position: sticky; top: calc(var(--header-h) + 1rem); }
+.offers-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.offers-results { min-width: 0; }
+.filter-panel { padding-block: 0.85rem; }
 .filter-toggle { display: flex; width: 100%; min-height: 40px; align-items: center; justify-content: space-between; padding: 0; border: 0; background: none; color: var(--ink); font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 700; cursor: pointer; }
 .filter-toggle svg { transition: transform 200ms var(--ease); }
 .filter-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 .filter-toggle:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; border-radius: var(--radius-sm); }
 .filter-body { display: grid; gap: 1rem; margin-top: 0.75rem; }
+.filter-body[hidden] { display: none; }
+.filter-body .select { text-overflow: ellipsis; }
+/* computers: the filters are one line above the table, always open */
+@media (min-width: 861px) {
+  .filter-toggle { display: none; }
+  .filter-body, .filter-body[hidden] { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin-top: 0; }
+}
 .result-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-height: 32px; margin-bottom: 0.75rem; }
 .result-bar p { margin: 0 0.5rem 0 0; color: var(--muted); }
 .result-bar strong { color: var(--ink); font-variant-numeric: tabular-nums; }
 .chip-remove { border: 0; font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
 .chip-remove:hover { background: var(--surface-2); }
 .link-btn { padding: 0.25rem; border: 0; background: none; color: var(--brand); font: inherit; font-size: var(--fs-sm); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.offer-list { list-style: none; margin: 0; padding: 0; overflow: hidden; }
-.offer-row { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 0.25rem 1rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--line); }
-.offer-row:last-child { border-bottom: 0; }
-.offer-row:hover { background: var(--bg); }
-.offer-row:focus-within { outline: 3px solid var(--ring); outline-offset: -3px; }
 .offer-logo { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--brand-soft); color: var(--brand); font-size: var(--fs-sm); font-weight: 750; }
 .btn:has(input:focus-visible) { outline: 3px solid var(--ring); outline-offset: 2px; }
-.offer-title { font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 700; line-height: 1.3; color: var(--ink); text-decoration: none; }
-.offer-title::after { content: ""; position: absolute; inset: 0; }
-.offer-title:hover { text-decoration: underline; text-underline-offset: 3px; }
-.offer-title:focus-visible { outline: none; }
-.offer-company { margin: 0.15rem 0 0.45rem; color: var(--muted); }
 .offer-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; margin: 0; font-size: var(--fs-sm); color: var(--muted); }
 .offer-place { display: inline-flex; align-items: center; gap: 0.25rem; }
-.offer-date { font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; }
-.offer-side { display: flex; flex-direction: column; align-items: flex-end; gap: 0.4rem; }
+.score-badge { padding: 0.2rem 0.6rem; border-radius: 999px; background: var(--accent-soft); color: var(--brand); border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); font-weight: 750; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* the offers table (components/Offers.jsx, OfferTable) */
+.offer-table-wrap { container-type: inline-size; }
+.offer-table td { padding-block: 0.7rem; }
+.offer-table tr.is-linked { position: relative; }   /* the title link covers the whole row */
+.offer-table tr.is-linked:focus-within { outline: 3px solid var(--ring); outline-offset: -3px; }
+.cell-offer { width: 38%; }
+.cell-date { min-width: 6.5rem; }
+.offer-title { font-family: var(--font-display); font-size: var(--fs-base); font-weight: 700; line-height: 1.3; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+a.offer-title::after { content: ""; position: absolute; inset: 0; }
+a.offer-title:hover { text-decoration: underline; text-underline-offset: 3px; }
+a.offer-title:focus-visible { outline: none; }
+.offer-company, .offer-skills { display: block; margin: 0.1rem 0 0; color: var(--muted); }
+.cell-score { white-space: nowrap; }
+.cell-score strong { font-size: var(--fs-base); color: var(--brand); }
+.score-bar { display: block; width: 3.5rem; height: 4px; margin-top: 0.25rem; border-radius: 2px; background: var(--surface-2); overflow: hidden; }
+.score-bar span { display: block; height: 100%; background: var(--accent); }
+.cell-ats { white-space: nowrap; }
 /* above the row's stretched title link, so it gets its own click */
 .offer-ats { position: relative; z-index: 1; font-size: var(--fs-sm); font-weight: 600; color: var(--brand); }
 .offer-ats:hover { text-decoration: underline; text-underline-offset: 3px; }
 .offer-ats-done { text-decoration: none; padding: 0.1rem 0.5rem; border-radius: 6px; border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
-.score-badge { padding: 0.2rem 0.6rem; border-radius: 999px; background: var(--accent-soft); color: var(--brand); border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); font-weight: 750; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.offer-skills { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin: 0.5rem 0 0; font-size: var(--fs-sm); color: var(--muted); }
+/* narrow place (phone): title + score on the first line, city, contract, date and ATS on the second.
+   The header row is only hidden visually, so screen readers still get the column names. */
+@container (max-width: 720px) {
+  .data-table.offer-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .data-table.offer-table, .data-table.offer-table tbody { display: block; }
+  .data-table.offer-table tr { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.5rem; padding: 0.85rem 1rem; border-bottom: 1px solid var(--line); }
+  .data-table.offer-table tr:last-child { border-bottom: 0; }
+  .data-table.offer-table td { padding: 0; border: 0; color: var(--muted); }
+  .data-table.offer-table .cell-offer { order: -2; flex: 1 1 calc(100% - 5rem); width: auto; min-width: 0; }
+  .data-table.offer-table .cell-offer:first-child { flex-basis: 100%; }   /* no score: the title takes the line */
+  .data-table.offer-table .cell-score { order: -1; flex: 0 0 3.5rem; align-self: flex-start; }
+  .data-table.offer-table .cell-date { min-width: 0; }
+  .data-table.offer-table .cell-function, .data-table.offer-table td:has(> .muted) { display: none; }   /* the function is on the offer page */
+  .data-table.offer-table .cell-ats { margin-left: auto; }
+  .offer-ats::after { content: ""; position: absolute; inset: -0.8rem -0.5rem; }   /* 44 px to tap, same look */
+}
 .offers-state { display: grid; justify-items: center; gap: 0.75rem; padding: 2.5rem 1rem; text-align: center; color: var(--muted); }
 .offers-state p { margin: 0; }
 .skel {
@@ -413,6 +439,8 @@ a.card:hover, .card-link:hover { border-color: var(--brand); }
 .skel-logo { width: 44px; height: 44px; border-radius: var(--radius-sm); }
 .skel-lines { display: grid; gap: 0.6rem; align-content: center; }
 .skel-short { width: 40%; }
+.skel-row { display: grid; grid-template-columns: 3fr 1fr 1fr; align-items: center; gap: 1.5rem; padding: 1rem; border-bottom: 1px solid var(--line); }
+.skel-row:last-child { border-bottom: 0; }
 @keyframes skel { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
 .back-link { display: inline-flex; align-items: center; gap: 0.35rem; margin-bottom: 1rem; color: var(--brand); font-weight: 600; text-decoration: none; }
@@ -459,13 +487,10 @@ a.card:hover, .card-link:hover { border-color: var(--brand); }
   .ats-table td:first-child { font-weight: 600; }
 }
 @media (max-width: 860px) {
-  .offers-layout { grid-template-columns: 1fr; grid-template-areas: "filters" "results"; }
-  .filter-panel { position: static; }
+  .filter-panel { padding-block: 0.5rem; }
 }
 @media (max-width: 560px) {
-  .offer-row { grid-template-columns: 40px minmax(0, 1fr); padding: 0.9rem 1rem; }
   .offer-logo, .skel-logo { width: 40px; height: 40px; }
-  .offer-side { grid-column: 2; flex-direction: row; align-items: center; }
   .offers-search .btn { padding-inline: 0.8rem; }
 }
 .kv { display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1.25rem; margin: 0; }
@@ -609,34 +634,44 @@ a.card:hover, .card-link:hover { border-color: var(--brand); }
 .data-table tbody tr:hover { background: var(--bg); }
 .data-table .chip, .data-table .btn { white-space: nowrap; }   /* "SmartRecruiters", "Actif", "Mettre en pause" never break inside */
 .data-table td.cell-actions .row { flex-wrap: nowrap; }   /* wide screens: the row buttons stay on one line */
+.data-table td.cell-actions { text-align: right; }
+.cell-email { overflow-wrap: anywhere; }   /* a long address wraps instead of pushing the table sideways */
+/* tablets and small laptops: tighter cells, row buttons on several lines, so no table scrolls sideways */
+@media (max-width: 1100px) {
+  .data-table th, .data-table td { padding-inline: 0.6rem; }
+  .data-table td.cell-actions .row { flex-wrap: wrap; }
+}
+.data-table tr.row-detail, .data-table tr.row-detail:hover { background: var(--bg); }
+.row-detail > td { padding: 1rem; }
 /* phones: each row of a .cards-on-phone table becomes a small card (first cell = title, then "label  value" lines, buttons at the bottom).
    The header row is only hidden visually, so screen readers still get the column names. */
 @media (max-width: 640px) {
   .table-wrap:has(> .cards-on-phone) { background: none; border: 0; box-shadow: none; border-radius: 0; overflow: visible; }
-  .cards-on-phone thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .cards-on-phone, .cards-on-phone tbody, .cards-on-phone tr, .cards-on-phone td { display: block; width: 100%; }
-  .cards-on-phone tbody { display: grid; gap: 0.75rem; }
-  .cards-on-phone tr {
+  .cards-on-phone > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .cards-on-phone, .cards-on-phone > tbody, .cards-on-phone > tbody > tr, .cards-on-phone > tbody > tr > td { display: block; width: 100%; }
+  .cards-on-phone > tbody { display: grid; gap: 0.75rem; }
+  .cards-on-phone > tbody > tr {
     display: grid; gap: 0.45rem; padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: var(--radius-sm);
     background: var(--card);
   }
-  .cards-on-phone tbody tr:hover { background: var(--card); }
-  .cards-on-phone td {
+  .cards-on-phone > tbody > tr:hover { background: var(--card); }
+  .cards-on-phone > tbody > tr > td {
     display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0; border: 0;
     text-align: right; min-width: 0; overflow-wrap: anywhere;
   }
-  .cards-on-phone td::before { content: attr(data-label); flex: none; color: var(--muted); font-weight: 600; text-align: left; }
-  .cards-on-phone td:first-child { display: block; text-align: left; font-size: 1rem; font-weight: 700; color: var(--ink); }
-  .cards-on-phone td:first-child::before { content: none; }
-  .cards-on-phone td.cell-actions { display: block; padding-top: 0.6rem; margin-top: 0.15rem; border-top: 1px solid var(--line); }
-  .cards-on-phone td.cell-actions:empty { display: none; }
-  .cards-on-phone td.cell-actions::before { content: none; }
-  .cards-on-phone td.cell-actions .row, .cards-on-phone td.cell-actions:has(> .btn) { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .cards-on-phone > tbody > tr > td::before { content: attr(data-label); flex: none; color: var(--muted); font-weight: 600; text-align: left; }
+  .cards-on-phone > tbody > tr > td:first-child { display: block; text-align: left; font-size: 1rem; font-weight: 700; color: var(--ink); }
+  .cards-on-phone > tbody > tr > td:first-child::before { content: none; }
+  .cards-on-phone > tbody > tr > td.cell-actions { display: block; padding-top: 0.6rem; margin-top: 0.15rem; border-top: 1px solid var(--line); }
+  .cards-on-phone > tbody > tr > td.cell-actions:empty { display: none; }
+  .cards-on-phone > tbody > tr > td.cell-actions::before { content: none; }
+  .cards-on-phone > tbody > tr > td.cell-actions .row, .cards-on-phone > tbody > tr > td.cell-actions:has(> .btn) { display: flex; flex-wrap: wrap; gap: 0.5rem; }
   /* the buttons share each line evenly (44 px tall: easy to tap), no lonely button pushed to the right */
-  .cards-on-phone td.cell-actions .btn { flex: 1 1 auto; min-height: 44px; }
-  .cards-on-phone td.identifier-cell { max-width: none; }   /* the career site URL can use the whole card width */
-  /* the other tables (users) stay tables: one line per row, swipe sideways inside the table */
-  .data-table:not(.cards-on-phone) td { white-space: nowrap; }
+  .cards-on-phone > tbody > tr > td.cell-actions .btn { flex: 1 1 auto; min-height: 44px; }
+  .cards-on-phone > tbody > tr > td.identifier-cell { max-width: none; }   /* the career site URL can use the whole card width */
+  /* an opened row sits right under its card */
+  .cards-on-phone > tbody > tr.row-detail { margin-top: -0.75rem; border-top: 0; }
+  .cards-on-phone > tbody > tr.row-detail > td { font-size: var(--fs-sm); font-weight: 400; }
 }
 .code { font-family: ui-monospace, Consolas, monospace; font-weight: 700; letter-spacing: 0.1em; color: var(--brand); }
 
@@ -747,10 +782,7 @@ a.card:hover, .card-link:hover { border-color: var(--brand); }
   .offers-search > svg { display: none; }
   .offers-search-btn { min-width: 44px; padding-inline: 0.7rem; }
   .offers-search-btn-label { display: none; }
-  .offer-row { grid-template-columns: 32px minmax(0, 1fr); gap: 0.2rem 0.75rem; padding: 0.85rem 0.9rem; }
   .offer-logo, .skel-logo { width: 32px; height: 32px; font-size: 0.7rem; }
-  .offer-title { font-size: var(--fs-base); }
-  .offer-company { margin-bottom: 0.3rem; font-size: var(--fs-sm); }
   .page { padding-top: 1.25rem; }
   .page-head { margin-bottom: 1.1rem; }
 }
@@ -810,7 +842,6 @@ a.card:hover, .card-link:hover { border-color: var(--brand); }
 .stat-tile { display: grid; gap: 0.35rem; align-content: start; }
 .stat-tile strong { font-family: var(--font-display); font-size: 1.9rem; line-height: 1; color: var(--brand); font-variant-numeric: tabular-nums; }
 .stat-tile span { color: var(--muted); font-size: var(--fs-sm); }
-.new-matches { border-color: var(--brand); }
 a.mini-offer { color: inherit; text-decoration: none; }
 a.mini-offer:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
 .bell { position: relative; flex: none; }

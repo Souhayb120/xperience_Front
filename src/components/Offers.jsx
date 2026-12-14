@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
-import { Briefcase, ChevronDown, MapPin, Search, X } from 'lucide-react'
+import { Briefcase, ChevronDown, Search, X } from 'lucide-react'
+import { TableSkeleton } from './Skeleton'
 
 // The building blocks of the offers pages (public list, "Mes offres", school view).
 // The search, the filters and the page live in the URL (?q=paie&ville=Rabat&page=2):
@@ -75,16 +76,14 @@ export function OffersHeader({ title, text, q, onSearch, level: Heading = 'h1' }
 }
 
 export function FilterPanel({ counts, values, onChange, hide = '' }) {
-  // open on a computer, closed on a phone (the list comes first there)
-  const [open, setOpen] = useState(() => window.matchMedia('(min-width: 861px)').matches)
+  const [open, setOpen] = useState(false)   // phones only: on a computer the filters are always shown (CSS)
 
   return (
     <aside className="card filter-panel" aria-label="Filtres">
       <button type="button" className="filter-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
         Filtres <ChevronDown size={20} aria-hidden="true" />
       </button>
-      {open && (
-        <div className="filter-body">
+      <div className="filter-body" hidden={!open}>
           {FILTERS.filter((f) => f.key !== hide).map((f) => (
             <div className="field" key={f.key}>
               <label htmlFor={`filter-${f.key}`}>{f.label}</label>
@@ -101,8 +100,7 @@ export function FilterPanel({ counts, values, onChange, hide = '' }) {
               </select>
             </div>
           ))}
-        </div>
-      )}
+      </div>
     </aside>
   )
 }
@@ -179,14 +177,10 @@ export function OfferList({ offers, error, hasFilters, onRetry, onClear, empty =
   }
   if (!offers) {
     return (
-      <ul className="card offer-list" aria-busy="true" aria-label="Chargement des offres">
-        {[0, 1, 2, 3, 4].map((i) => (
-          <li key={i} className="offer-row" aria-hidden="true">
-            <span className="skel skel-logo" />
-            <span className="skel-lines"><span className="skel" /><span className="skel skel-short" /></span>
-          </li>
-        ))}
-      </ul>
+      <div className="card table-wrap" role="status" aria-busy="true">
+        <span className="visually-hidden">Chargement des offres…</span>
+        <TableSkeleton rows={8} />
+      </div>
     )
   }
   if (offers.length === 0) {
@@ -198,43 +192,72 @@ export function OfferList({ offers, error, hasFilters, onRetry, onClear, empty =
     )
   }
   return (
-    <ul className="card offer-list">
-      {offers.map((offer) => <OfferRow key={offer.job.id} {...offer} back={pathname + search} />)}
-    </ul>
+    <OfferTable offers={offers} back={pathname + search} label="Offres" />
   )
 }
 
-// one offer on one line; the whole row opens the offer (the title link covers it).
-// score + matchingSkills only on "Mes offres"
-function OfferRow({ job, score, matchingSkills = [], atsGrade, back }) {
+const NC = <span className="muted">n.c.</span>
+
+// the offers as a table; in a narrow place (phone) each row becomes two compact lines (CSS container query).
+// Offers with a score also show the skills in common. linked = false: plain titles and no ATS test
+// (a school cannot open an offer page)
+export function OfferTable({ offers, label, back, linked = true }) {
+  const scored = offers[0].score != null
+
   return (
-    <li className="offer-row">
-      <CompanyLogo company={job.company} />
-      <div className="offer-main">
-        <Link to={`/offres/${job.id}`} state={{ back }} className="offer-title">{job.title}</Link>
-        {job.company && <p className="offer-company">{job.company}</p>}
-        <p className="offer-meta">
-          {job.city && <span className="offer-place"><MapPin size={14} aria-hidden="true" />{job.city}</span>}
-          {job.contractType && <span className="chip">{job.contractType}</span>}
-        </p>
-        {matchingSkills.length > 0 && (
-          <p className="offer-skills">
-            Vos compétences : {matchingSkills.slice(0, 3).map((s) => <span key={s} className="chip chip-brand">{s}</span>)}
-          </p>
-        )}
-      </div>
-      <div className="offer-side">
-        {score != null && <span className="score-badge" aria-label={`Correspondance ${score} %`}>{score} %</span>}
-        {/* "Mes offres" only: the grade of the ATS test already made with this CV, or a link that starts one */}
-        {score != null && (atsGrade ? (
-          <Link to={`/offres/${job.id}`} state={{ back }} className={`offer-ats offer-ats-done ats-grade-${atsGrade}`}
-                aria-label={`Test ATS fait : note ${atsGrade}, voir le détail`}>ATS : {atsGrade}</Link>
-        ) : (
-          <Link to={`/offres/${job.id}?ats=1`} state={{ back }} className="offer-ats">Test ATS</Link>
-        ))}
-        {job.postedAt && <time className="offer-date" dateTime={job.postedAt}>{relativeDate(job.postedAt)}</time>}
-      </div>
-    </li>
+    <div className="card table-wrap offer-table-wrap">
+      <table className="data-table offer-table" aria-label={label}>
+        <thead>
+          <tr>
+            {scored && <th scope="col">Score</th>}
+            <th scope="col">Offre</th>
+            <th scope="col">Ville</th>
+            <th scope="col">Contrat</th>
+            <th scope="col">Fonction</th>
+            <th scope="col">Publiée</th>
+            {scored && linked && <th scope="col">Test ATS</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {offers.map(({ job, score, matchingSkills = [], atsGrade }) => (
+            <tr key={job.id} className={linked ? 'is-linked' : undefined}>
+              {scored && (
+                <td className="cell-score">
+                  <strong>{score} %</strong>
+                  <span className="score-bar" aria-hidden="true"><span style={{ width: `${score}%` }} /></span>
+                </td>
+              )}
+              <td className="cell-offer">
+                {/* the link covers the whole row */}
+                {linked
+                  ? <Link to={`/offres/${job.id}`} state={{ back }} className="offer-title">{job.title}</Link>
+                  : <span className="offer-title">{job.title}</span>}
+                {job.company && <span className="offer-company">{job.company}</span>}
+                {matchingSkills.length > 0 && (
+                  <span className="offer-skills">En commun : {matchingSkills.slice(0, 3).join(', ')}</span>
+                )}
+              </td>
+              <td>{job.city ?? NC}</td>
+              <td>{job.contractType ? <span className="chip">{job.contractType}</span> : NC}</td>
+              <td className="cell-function">{job.category ?? NC}</td>
+              <td className="cell-date">{job.postedAt ? <time dateTime={job.postedAt}>{relativeDate(job.postedAt)}</time> : NC}</td>
+              {scored && linked && (
+                <td className="cell-ats">
+                  {/* the grade of the ATS test already made with this CV, or a link that starts one */}
+                  {atsGrade ? (
+                    <Link to={`/offres/${job.id}`} state={{ back }} className={`offer-ats offer-ats-done ats-grade-${atsGrade}`}
+                          aria-label={`ATS : ${atsGrade}, voir le test de votre CV pour ${job.title}`}>ATS : {atsGrade}</Link>
+                  ) : (
+                    <Link to={`/offres/${job.id}?ats=1`} state={{ back }} className="offer-ats"
+                          aria-label={`Test ATS de votre CV pour ${job.title}`}>Test ATS</Link>
+                  )}
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
 

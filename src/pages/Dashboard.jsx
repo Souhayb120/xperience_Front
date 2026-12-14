@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import BarChartCard, { DonutChartCard } from '../components/BarChartCard'
+import { OfferTable } from '../components/Offers'
 import { SkeletonGrid, SkeletonLines } from '../components/Skeleton'
 
 // "Mon espace": one home per role
@@ -93,8 +94,14 @@ function CandidateStats({ profile }) {
     { label: 'Meilleur score', value: `${stats.bestScore} %` },
   ]
   return (
-    <div className="stack" style={{ gap: '1.5rem' }}>
-      {stats.newMatches.count > 0 && <NewMatchesCard news={stats.newMatches} />}
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '1.75rem' }}>
+      {stats.newMatches.count > 0 && (
+        <OfferSection id="new-title" offers={stats.newMatches.offers} linkText="Voir mes offres"
+                      title={stats.newMatches.count === 1
+                        ? 'Une nouvelle offre correspond à votre CV'
+                        : `${stats.newMatches.count} nouvelles offres correspondent à votre CV`}
+                      text="Vous ne les avez pas encore vues." />
+      )}
 
       <ul className="stat-tiles" aria-label="Vos chiffres">
         {tiles.map(({ label, value }) => (
@@ -105,6 +112,9 @@ function CandidateStats({ profile }) {
         ))}
       </ul>
 
+      <OfferSection id="top-title" offers={stats.topMatches} title="Vos meilleures offres" linkText="Voir toutes mes offres"
+                    text="Le score est indicatif, pas une garantie de recrutement." />
+
       <div className="grid-2" style={{ alignItems: 'start', gap: '1.5rem' }}>
         <BarChartCard title="Vos offres par score" data={stats.scoreBands} />
         <DonutChartCard title="Vos offres par fonction" data={stats.byCategory} />
@@ -112,42 +122,25 @@ function CandidateStats({ profile }) {
 
       <div className="grid-2" style={{ alignItems: 'start', gap: '1.5rem' }}>
         <BarChartCard title="Vos offres par ville" data={stats.byCity} />
-        <section className="card stack" aria-labelledby="top-title">
-          <h2 id="top-title" style={{ fontSize: 'var(--fs-lg)', margin: 0 }}>Vos meilleures offres</h2>
-          {stats.topMatches.map(({ job, score }) => <OfferLink key={job.id} job={job} score={score} />)}
-          <div><Link to="/mes-offres" className="btn btn-primary btn-sm">Voir toutes mes offres</Link></div>
-          <p className="muted" style={{ margin: 0, fontSize: 'var(--fs-sm)' }}>Le score est indicatif, pas une garantie de recrutement.</p>
-        </section>
+        <ProfileCard profile={profile} />
       </div>
-
-      <ProfileCard profile={profile} />
     </div>
   )
 }
 
-// the offers related to the CV that arrived since the candidate last looked (same list as the bell)
-function NewMatchesCard({ news }) {
+// a title, a link to "Mes offres" and a short table of offers
+function OfferSection({ id, title, text, linkText, offers }) {
   return (
-    <section className="card stack new-matches" aria-labelledby="new-title">
-      <h2 id="new-title" style={{ fontSize: 'var(--fs-lg)', margin: 0 }}>
-        {news.count === 1
-          ? 'Une nouvelle offre correspond à votre CV'
-          : `${news.count} nouvelles offres correspondent à votre CV`}
-      </h2>
-      <p className="muted" style={{ margin: 0 }}>Vous ne les avez pas encore vues.</p>
-      {news.offers.map(({ job, score }) => <OfferLink key={job.id} job={job} score={score} />)}
-      <div><Link to="/mes-offres" className="btn btn-primary btn-sm">Voir mes offres</Link></div>
+    <section className="stack" aria-labelledby={id}>
+      <div className="page-head" style={{ margin: 0 }}>
+        <div>
+          <h2 id={id} style={{ fontSize: 'var(--fs-lg)', margin: 0 }}>{title}</h2>
+          <p className="muted" style={{ margin: 0 }}>{text}</p>
+        </div>
+        <Link to="/mes-offres" className="btn btn-ghost btn-sm">{linkText}</Link>
+      </div>
+      <OfferTable offers={offers} label={title} back="/espace" />
     </section>
-  )
-}
-
-function OfferLink({ job, score }) {
-  return (
-    <Link to={`/offres/${job.id}`} className="mini-offer">
-      <strong>{job.title}</strong>
-      <small>{[job.company, job.city, job.contractType].filter(Boolean).join(', ')}</small>
-      <span className="score">{score} %</span>
-    </Link>
   )
 }
 
@@ -213,13 +206,17 @@ function SchoolStudents() {
   const { data, error } = useLoad('/school/students?size=50')
   const [open, setOpen] = useState(null)        // id of the student whose offers are shown
   const [matches, setMatches] = useState({})     // id -> list of matches
+  const [matchesError, setMatchesError] = useState('')
 
   async function toggle(id) {
     if (open === id) return setOpen(null)
     setOpen(id)
+    setMatchesError('')
     if (!matches[id]) {
-      const result = await api(`/school/students/${id}/matches?size=5`)
-      setMatches((m) => ({ ...m, [id]: result.content }))
+      try {
+        const result = await api(`/school/students/${id}/matches?size=5`)
+        setMatches((m) => ({ ...m, [id]: result.content }))
+      } catch (e) { setMatchesError(e.message) }
     }
   }
 
@@ -233,43 +230,65 @@ function SchoolStudents() {
       {data.content.length === 0 && (
         <div className="card empty">Aucun étudiant pour le moment. Partagez votre code pour qu'ils vous rejoignent.</div>
       )}
-      <div className="job-list">
-        {data.content.map((student) => (
-          <article key={student.id} className="card stack">
-            <div className="row" style={{ justifyContent: 'space-between' }}>
-              <div>
-                <h3 style={{ margin: 0 }}>{student.fullName}</h3>
-                <p className="muted" style={{ margin: 0 }}>
-                  {[student.city, student.yearsExperience != null && `${student.yearsExperience} ${student.yearsExperience > 1 ? 'ans' : 'an'} d'expérience`, student.email]
-                    .filter(Boolean).join(', ')}
-                </p>
-              </div>
-              <div className="row">
-                {student.hasResume ? <span className="chip chip-brand">CV ajouté</span> : <span className="chip">Pas de CV</span>}
-                <button className="btn btn-ghost btn-sm" onClick={() => toggle(student.id)} aria-expanded={open === student.id}>
-                  {open === student.id ? 'Masquer ses offres' : 'Voir ses offres'}
-                </button>
-              </div>
-            </div>
-            {student.skills.length > 0 && (
-              <div className="row">{student.skills.map((s) => <span key={s} className="chip">{s}</span>)}</div>
-            )}
-            {open === student.id && (
-              <div className="stack">
-                {!matches[student.id] && <div role="status" aria-busy="true"><span className="visually-hidden">Chargement…</span><SkeletonLines count={3} /></div>}
-                {matches[student.id]?.length === 0 && <p className="muted">Aucune offre ne correspond encore à son profil.</p>}
-                {matches[student.id]?.map(({ job, score }) => (
-                  <div key={job.id} className="mini-offer">
-                    <strong>{job.title}</strong>
-                    <small>{[job.company, job.city, job.contractType].filter(Boolean).join(', ')}</small>
-                    <span className="score">{score} %</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </article>
-        ))}
-      </div>
+      {data.content.length > 0 && (
+        <div className="table-wrap card">
+          <table className="data-table cards-on-phone" aria-labelledby="etudiants-title">
+            <thead>
+              <tr>
+                <th scope="col">Étudiant</th><th scope="col">Ville</th><th scope="col">Expérience</th>
+                <th scope="col">Compétences</th><th scope="col">CV</th>
+                <th scope="col"><span className="visually-hidden">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.content.map((student) => (
+                <Fragment key={student.id}>
+                  <tr>
+                    <td data-label="Étudiant">{student.fullName}<br /><small className="muted cell-email">{student.email}</small></td>
+                    <td data-label="Ville">{student.city ?? <span className="muted">n.c.</span>}</td>
+                    <td data-label="Expérience">
+                      {student.yearsExperience != null
+                        ? `${student.yearsExperience} ${student.yearsExperience > 1 ? 'ans' : 'an'}`
+                        : <span className="muted">n.c.</span>}
+                    </td>
+                    {/* the first skills only: the opened row lists them all */}
+                    <td data-label="Compétences">
+                      {student.skills.length > 0
+                        ? <span>{student.skills.slice(0, 3).join(', ')}{student.skills.length > 3 && <span className="muted"> + {student.skills.length - 3}</span>}</span>
+                        : <span className="muted">Aucune</span>}
+                    </td>
+                    <td data-label="CV"><span className={`chip ${student.hasResume ? 'chip-brand' : ''}`}>{student.hasResume ? 'Oui' : 'Non'}</span></td>
+                    <td className="cell-actions">
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => void toggle(student.id)}
+                              aria-expanded={open === student.id}
+                              aria-label={`${open === student.id ? 'Masquer' : 'Voir'} ses offres : ${student.fullName}`}>
+                        {open === student.id ? 'Masquer ses offres' : 'Voir ses offres'}
+                      </button>
+                    </td>
+                  </tr>
+                  {open === student.id && (
+                    <tr className="row-detail">
+                      <td colSpan={6}>
+                        <div className="stack">
+                          {student.skills.length > 3 && (
+                            <div className="row">{student.skills.map((s) => <span key={s} className="chip">{s}</span>)}</div>
+                          )}
+                          {matchesError && <p className="alert alert-error" role="alert">{matchesError}</p>}
+                          {!matches[student.id] && !matchesError && <div role="status" aria-busy="true"><span className="visually-hidden">Chargement…</span><SkeletonLines count={3} /></div>}
+                          {matches[student.id]?.length === 0 && <p className="muted">Aucune offre ne correspond encore à son profil.</p>}
+                          {matches[student.id]?.length > 0 && (
+                            <OfferTable offers={matches[student.id]} label={`Meilleures offres de ${student.fullName}`} linked={false} />
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   )
 }
@@ -322,12 +341,12 @@ function AdminStats() {
         ) : (
           <div className="table-wrap card">
             <table className="data-table cards-on-phone">
-              <thead><tr><th>Nom</th><th>Email</th><th>Ville</th><th>École</th><th>CV</th><th>Inscrit le</th></tr></thead>
+              <thead><tr><th scope="col">Nom</th><th scope="col">Email</th><th scope="col">Ville</th><th scope="col">École</th><th scope="col">CV</th><th scope="col">Inscrit le</th></tr></thead>
               <tbody>
                 {stats.latestCandidates.map((c) => (
                   <tr key={c.id}>
                     <td data-label="Nom">{c.fullName}</td>
-                    <td data-label="Email">{c.email}</td>
+                    <td data-label="Email" className="cell-email">{c.email}</td>
                     <td data-label="Ville">{c.city ?? <span className="muted">n.c.</span>}</td>
                     <td data-label="École">{c.schoolName ?? <span className="muted">n.c.</span>}</td>
                     <td data-label="CV"><span className={`chip ${c.hasResume ? 'chip-brand' : ''}`}>{c.hasResume ? 'Oui' : 'Non'}</span></td>

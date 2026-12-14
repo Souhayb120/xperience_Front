@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api/client'
 import Field from '../components/Field'
 import ConfirmDialog from '../components/ConfirmDialog'
+import { TableSkeleton } from '../components/Skeleton'
 
 // The ADMIN pages: users, schools, offers, career sites. Each list loads a page of 20 from the API.
 
@@ -66,14 +67,14 @@ export function AdminUsers() {
       </div>
       {error && <p className="alert alert-error" role="alert">{error}</p>}
       <div className="table-wrap card">
-        <table className="data-table">
-          <thead><tr><th>Nom</th><th>Email</th><th>Téléphone</th><th>Rôle</th><th>Inscrit le</th><th /></tr></thead>
+        <table className="data-table cards-on-phone">
+          <thead><tr><th scope="col">Nom</th><th scope="col">Email</th><th scope="col">Téléphone</th><th scope="col">Rôle</th><th scope="col">Inscrit le</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead>
           <tbody>
             {result?.content.map((user) => (
               <tr key={user.id}>
                 <td data-label="Nom">{user.fullName}</td>
-                <td data-label="Email">{user.email}</td>
-                <td data-label="Téléphone">{user.phoneNumber}</td>
+                <td data-label="Email" className="cell-email">{user.email}</td>
+                <td data-label="Téléphone">{user.phoneNumber || <span className="muted">n.c.</span>}</td>
                 <td data-label="Rôle"><span className="chip">{ROLE_NAMES[user.role]}</span></td>
                 <td data-label="Inscrit le">{formatDate(user.createdAt)}</td>
                 <td className="cell-actions">
@@ -86,6 +87,7 @@ export function AdminUsers() {
             ))}
           </tbody>
         </table>
+        {!result && !error && <TableSkeleton />}
       </div>
       <Pager result={result} page={page} setPage={setPage} />
     </div>
@@ -163,14 +165,14 @@ export function AdminSchools() {
 
       <div className="table-wrap card">
         <table className="data-table cards-on-phone">
-          <thead><tr><th>École</th><th>Ville</th><th>Code</th><th>Contact</th><th /></tr></thead>
+          <thead><tr><th scope="col">École</th><th scope="col">Ville</th><th scope="col">Code</th><th scope="col">Contact</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead>
           <tbody>
             {result?.content.map((school) => (
               <tr key={school.id}>
                 <td data-label="École">{school.name}</td>
                 <td data-label="Ville">{school.city}</td>
                 <td data-label="Code"><code className="code">{school.code}</code></td>
-                <td data-label="Contact"><span>{school.contactName}<br /><small className="muted">{school.email}</small></span></td>
+                <td data-label="Contact"><span>{school.contactName}<br /><small className="muted cell-email">{school.email}</small></span></td>
                 <td className="cell-actions">
                   <div className="row" style={{ justifyContent: 'flex-end' }}>
                     <button className="btn btn-ghost btn-sm" onClick={() => newCode(school)}>Nouveau code</button>
@@ -181,6 +183,7 @@ export function AdminSchools() {
             ))}
           </tbody>
         </table>
+        {!result && !error && <TableSkeleton />}
         {result?.content.length === 0 && <p className="empty">Aucune école pour le moment.</p>}
       </div>
       <Pager result={result} page={page} setPage={setPage} />
@@ -274,7 +277,7 @@ export function AdminJobs() {
       {error && <p className="alert alert-error" role="alert">{error}</p>}
       <div className="table-wrap card">
         <table className="data-table cards-on-phone">
-          <thead><tr><th>Offre</th><th>Ville</th><th>Fonction</th><th>Source</th><th>Publiée le</th><th /></tr></thead>
+          <thead><tr><th scope="col">Offre</th><th scope="col">Ville</th><th scope="col">Fonction</th><th scope="col">Source</th><th scope="col">Publiée le</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead>
           <tbody>
             {result?.content.map((job) => (
               <tr key={job.id}>
@@ -293,6 +296,7 @@ export function AdminJobs() {
             ))}
           </tbody>
         </table>
+        {!result && !error && <TableSkeleton />}
         {result?.content.length === 0 && <p className="empty">Aucune offre ne correspond à ces filtres.</p>}
       </div>
       <Pager result={result} page={page} setPage={setPage} />
@@ -456,7 +460,7 @@ export function AdminCareerSites() {
 
       <div className="table-wrap card">
         <table className="data-table cards-on-phone">
-          <thead><tr><th>Entreprise</th><th>Type</th><th>Identifiant</th><th>Dernier import</th><th>Statut</th><th /></tr></thead>
+          <thead><tr><th scope="col">Entreprise</th><th scope="col">Type</th><th scope="col">Identifiant</th><th scope="col">Dernier import</th><th scope="col">Statut</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead>
           <tbody>
             {sites?.map((site) => (
               <tr key={site.id}>
@@ -482,6 +486,7 @@ export function AdminCareerSites() {
             ))}
           </tbody>
         </table>
+        {!sites && !error && <TableSkeleton />}
         {sites?.length === 0 && <p className="empty">Aucun site carrière. Ajoutez le premier avec le bouton en haut.</p>}
       </div>
     </div>

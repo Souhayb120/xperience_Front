@@ -101,7 +101,6 @@ export default function Layout() {
                 {user.role === 'CANDIDATE' && (
                   <>
                     <NavLink to="/offres" className="nav-page">Offres</NavLink>
-                    <NavLink to="/stages" className="nav-page">Stages</NavLink>
                     <NavLink to="/metiers" className="nav-page">Métiers</NavLink>
                     <NavLink to="/mes-offres" className="nav-page">Mes offres</NavLink>
                   </>
@@ -191,8 +190,7 @@ const SIDEBAR_LINKS = {
   CANDIDATE: [
     { to: '/espace', label: 'Mon espace', short: 'Accueil', icon: 'home' },
     { to: '/mes-offres', label: 'Mes offres', short: 'Mes offres', icon: 'star' },
-    { to: '/offres', label: 'Toutes les offres', short: 'Offres', icon: 'list' },
-    { to: '/stages', label: 'Stages', short: 'Stages', icon: 'school' },
+    { to: '/offres', label: 'Toutes les offres', short: 'Offres', icon: 'list', also: '/stages' },   // Stages = a button on Offres
     { to: '/metiers', label: 'Métiers', short: 'Métiers', icon: 'briefcase' },
     { to: '/profil', label: 'Mon profil et mon CV', short: 'Profil', icon: 'user' },
   ],
@@ -211,13 +209,16 @@ const SIDEBAR_LINKS = {
 const ROLE_NAMES = { CANDIDATE: 'Candidat', SCHOOL: 'École', ADMIN: 'Administrateur' }
 
 function Sidebar({ user, onLogout }) {
+  const { pathname } = useLocation()
   const links = SIDEBAR_LINKS[user.role] ?? []
   // a phone tab bar with a single tab is useless: hidden there (sidebar-single)
   return (
     <aside className={`sidebar${links.length < 2 ? ' sidebar-single' : ''}`} aria-label="Menu de mon espace">
       <nav className="side-nav">
         {links.map((link) => (
-          <NavLink key={link.to} to={link.to} end className="side-link">
+          <NavLink key={link.to} to={link.to} end
+                   className={({ isActive }) => `side-link${isActive || pathname === link.also ? ' active' : ''}`}
+                   aria-current={pathname === link.also ? 'page' : undefined}>
             <Icon name={link.icon} />
             {/* only one of the two labels is displayed (display: none hides the other from screen readers too) */}
             <span className="side-label">{link.label}</span>

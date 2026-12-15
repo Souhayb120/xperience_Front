@@ -46,12 +46,13 @@ export function useOfferQuery() {
   return { q, page, values, hasFilters, backendQuery: backend.toString(), update, goTo, clear: () => setParams({}) }
 }
 
-export function OffersHeader({ title, text, q, onSearch }) {
+export function OffersHeader({ title, text, q, onSearch, children }) {
   return (
     <section className="offers-hero">
       <h1>{title}</h1>
       <p>{text}</p>
       <OfferSearch q={q} onSearch={onSearch} />
+      {children}
     </section>
   )
 }

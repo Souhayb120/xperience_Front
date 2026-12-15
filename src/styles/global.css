@@ -364,6 +364,15 @@ a.card:hover, .card-link:hover { border-color: var(--brand); }
 .offers-search input:focus { outline: none; }
 .offers-search-btn-icon { display: none; }
 @media (max-width: 560px) { .offers-search-btn-icon { display: block; } }
+.offer-kind { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.offer-kind a {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0.4rem 0.9rem; border: 1px solid rgb(238 246 242 / 0.3);
+  border-radius: var(--radius-sm); color: var(--dark-text); font-size: var(--fs-sm); font-weight: 600; text-decoration: none;
+}
+.offer-kind a:hover { border-color: var(--dark-text); }
+.offer-kind a[aria-current="page"] { background: var(--dark-text); border-color: var(--dark-text); color: var(--dark); }
+.offer-kind a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 760px) { .offer-kind a { min-height: 44px; flex: 1; justify-content: center; } }
 .offers-hero .btn-primary { background: var(--accent); color: var(--accent-ink); }
 .offers-hero .btn-primary:hover { background: color-mix(in srgb, var(--accent) 85%, #fff); }
 .offers-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }

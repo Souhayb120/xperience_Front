@@ -210,20 +210,22 @@ const ROLE_NAMES = { CANDIDATE: 'Candidat', SCHOOL: 'École', ADMIN: 'Administra
 
 function Sidebar({ user, onLogout }) {
   const { pathname } = useLocation()
+  const path = pathname.replace(/\/$/, '') || '/'
+  const current = (link) => path === link.to || path === link.also
   const links = SIDEBAR_LINKS[user.role] ?? []
   // a phone tab bar with a single tab is useless: hidden there (sidebar-single)
   return (
     <aside className={`sidebar${links.length < 2 ? ' sidebar-single' : ''}`} aria-label="Menu de mon espace">
       <nav className="side-nav">
         {links.map((link) => (
-          <NavLink key={link.to} to={link.to} end
-                   className={({ isActive }) => `side-link${isActive || pathname === link.also ? ' active' : ''}`}
-                   aria-current={pathname === link.also ? 'page' : undefined}>
+          // a plain Link: NavLink drops our aria-current when its own match fails (Offres on /stages)
+          <Link key={link.to} to={link.to} className={`side-link${current(link) ? ' active' : ''}`}
+                aria-current={current(link) ? 'page' : undefined}>
             <Icon name={link.icon} />
             {/* only one of the two labels is displayed (display: none hides the other from screen readers too) */}
             <span className="side-label">{link.label}</span>
             <span className="side-label-short">{link.short}</span>
-          </NavLink>
+          </Link>
         ))}
       </nav>
       <div className="side-user">

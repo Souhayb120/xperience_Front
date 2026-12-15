@@ -13,13 +13,12 @@ const chartSkeleton = <SkeletonCard lines={10} />
 // "Mon espace": one home per role
 export default function Dashboard() {
   const { user } = useAuth()
-  const firstName = user.fullName.split(' ')[0]
 
   return (
     <div className="wrap page">
       <div className="page-head">
         <div>
-          <h1>Bonjour {firstName}</h1>
+          <h1>Mon espace</h1>
           <p className="muted" style={{ margin: 0 }}>{ROLE_LABELS[user.role]}</p>
         </div>
       </div>
@@ -109,7 +108,7 @@ function CandidateStats({ profile }) {
 
       <ul className="stat-tiles" aria-label="Vos chiffres">
         {tiles.map(({ label, value }) => (
-          <li key={label} className="card stat-tile">
+          <li key={label} className="stat-tile">
             <strong>{value}</strong>
             <span>{label}</span>
           </li>
@@ -119,16 +118,40 @@ function CandidateStats({ profile }) {
       <OfferSection id="top-title" offers={stats.topMatches} title="Vos meilleures offres" linkText="Voir toutes mes offres"
                     text="Le score est indicatif, pas une garantie de recrutement." />
 
-      <div className="grid-2" style={{ alignItems: 'start', gap: '1.5rem' }}>
-        <Suspense fallback={chartSkeleton}><BarChartCard title="Vos offres par score" data={stats.scoreBands} /></Suspense>
-        <Suspense fallback={chartSkeleton}><DonutChartCard title="Vos offres par fonction" data={stats.byCategory} /></Suspense>
+      {/* the score chart leads (best band in lime); function and city are smaller ranked lists */}
+      <div className="dash-main">
+        <Suspense fallback={chartSkeleton}>
+          <BarChartCard title="Vos offres par score" data={stats.scoreBands} highlight={0} height={260} />
+        </Suspense>
+        <ProfileCard profile={profile} />
       </div>
 
       <div className="grid-2" style={{ alignItems: 'start', gap: '1.5rem' }}>
-        <Suspense fallback={chartSkeleton}><BarChartCard title="Vos offres par ville" data={stats.byCity} /></Suspense>
-        <ProfileCard profile={profile} />
+        <RankCard title="Vos offres par fonction" data={stats.byCategory} />
+        <RankCard title="Vos offres par ville" data={stats.byCity} />
       </div>
     </div>
+  )
+}
+
+// a short ranked list with a thin bar per line (data = [{ label, count }], biggest first)
+function RankCard({ title, data }) {
+  const max = data[0]?.count || 1
+  return (
+    <section className="card chart-card" aria-label={title}>
+      <h2 style={{ fontSize: 'var(--fs-base)', margin: 0 }}>{title}</h2>
+      {data.length === 0 ? <p className="muted" style={{ margin: 0 }}>Aucune offre pour le moment.</p> : (
+        <ul className="rank-list">
+          {data.map((d) => (
+            <li key={d.label}>
+              <span>{d.label}</span>
+              <span className="rank-count">{d.count} offre{d.count > 1 ? 's' : ''}</span>
+              <span className="rank-bar" aria-hidden="true"><i style={{ width: `${(d.count / max) * 100}%` }} /></span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
 

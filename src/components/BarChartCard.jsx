@@ -31,19 +31,20 @@ function ChartCard({ title, total, children, empty }) {
 
 const sum = (data) => data.reduce((n, d) => n + d.count, 0)
 
-// vertical bars with a cobalt gradient and the number on top of each bar
-export default function BarChartCard({ title, data }) {
+// vertical bars with the number on top of each bar; highlight = index of the one bar that matters (lime), the others muted
+export default function BarChartCard({ title, data, highlight, height = 220 }) {
+  const fill = (i) => (highlight == null ? 'var(--brand)' : i === highlight ? 'var(--accent)' : 'var(--chart-muted)')
   return (
     <ChartCard title={title} total={sum(data)} empty={data.length === 0}>
-      <ResponsiveContainer width="100%" height={220}>
+      <ResponsiveContainer width="100%" height={height}>
         <BarChart data={data} margin={{ top: 24, right: 8, left: 8, bottom: 0 }}>
           <XAxis dataKey="label" axisLine={false} tickLine={false} interval={0}
                  tick={{ fontSize: 12 }} />
           <YAxis hide allowDecimals={false} />
-          <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(15, 118, 110, 0.08)', radius: 10 }} />
-          <Bar dataKey="count" fill="var(--brand)" radius={[10, 10, 10, 10]} maxBarSize={36}
-               animationDuration={900}>
-            <LabelList dataKey="count" position="top" style={{ fontSize: 12, fontWeight: 700, fill: 'var(--ink)' }} />
+          <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(15, 118, 110, 0.08)', radius: 4 }} />
+          <Bar dataKey="count" radius={[4, 4, 0, 0]} maxBarSize={48} animationDuration={900}>
+            {data.map((d, i) => <Cell key={d.label} fill={fill(i)} />)}
+            <LabelList dataKey="count" position="top" style={{ fontSize: 12, fontWeight: 600, fill: 'var(--ink)' }} />
           </Bar>
         </BarChart>
       </ResponsiveContainer>

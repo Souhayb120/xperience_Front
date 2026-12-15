@@ -95,11 +95,25 @@ export default function Landing() {
             </p>
             <p className="muted">Les comptes écoles sont ouverts par l'équipe Xperience.</p>
           </div>
-          <div className="photo photo-wide">
-            <img src="/images/schools.webp" alt="Des étudiants travaillent ensemble dans une bibliothèque" width="1200" height="800" loading="lazy" />
-            <div className="card photo-card">
+          {/* what the school sees: its code, then its students with their matching offers (one photo per page is enough) */}
+          <div className="app-frame school-preview" aria-label="Aperçu de l'espace école dans Xperience">
+            <div className="app-frame-bar">
+              <span /><span /><span />
+              <strong>Espace école</strong>
+            </div>
+            <div className="app-frame-body">
               <p className="muted" style={{ margin: 0 }}>Code de votre école</p>
-              <p className="big-code" style={{ margin: '0.25rem 0 0', fontSize: '1.9rem' }}>K7M2QX9P</p>
+              <p className="big-code">K7M2QX9P</p>
+              <div className="mini-offer">
+                <strong>Yassine El Idrissi</strong>
+                <small>Master RH, Casablanca</small>
+                <span className="score">14 offres</span>
+              </div>
+              <div className="mini-offer">
+                <strong>Salma Bennani</strong>
+                <small>Licence finance, Rabat</small>
+                <span className="score">9 offres</span>
+              </div>
             </div>
           </div>
         </div>

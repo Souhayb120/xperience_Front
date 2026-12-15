@@ -137,7 +137,8 @@ export default function Layout() {
       <footer className={`site-footer${inApp ? ' in-app' : ''}`}>
         <div className="wrap">
           {/* the account links are in the header (Menu on phones): no duplicate here */}
-          <span>© {new Date().getFullYear()} Xperience · Photos Unsplash</span>
+          <span>© {new Date().getFullYear()} Xperience</span>
+          <span>Photos Unsplash</span>
         </div>
       </footer>
 

@@ -21,7 +21,7 @@ The REST API (Spring Boot) is a separate repository: `Souhayb120/xperience`.
 
 ## Getting started
 
-Requirements: Node.js 20+ and the backend running on `http://localhost:8080`.
+Requirements: Node.js 20+ and the backend running on `http://localhost:8081`.
 
 ```bash
 npm install

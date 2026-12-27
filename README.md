@@ -35,6 +35,7 @@ npm run preview   # serve the build locally
 | Variable | Effect |
 |---|---|
 | `VITE_DEMO_ACCOUNTS=true` | Shows the one-click demo login buttons (always shown in `npm run dev`). Read at build time |
+| `VITE_GOOGLE_CLIENT_ID` | Google OAuth client ID; the "Continuer avec Google" button is hidden when empty. Read at build time |
 
 ---
 

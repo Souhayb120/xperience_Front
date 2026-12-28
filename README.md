@@ -74,3 +74,4 @@ src/
 
 Hosted on **Vercel** (auto-deploy on push to `main`). `vercel.json` forwards `/api/*` to the backend on Render
 (same origin, no CORS) and sends every other path to `index.html`. After changing an env var, redeploy.
+

@@ -1,4 +1,4 @@
-# Xperience — front end
+# Xperience — Front end
 
 Web app of **Xperience**, a job platform for **support-function careers in Morocco** (HR, finance, legal,
 purchasing, IT, marketing, quality, training, project management).
